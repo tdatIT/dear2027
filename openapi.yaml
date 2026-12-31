@@ -29,6 +29,8 @@ tags:
   - name: messages
   - name: public
 
+security: []
+
 paths:
   /config:
     get:
@@ -177,7 +179,7 @@ paths:
             enum: [login, delete]
             default: login
       responses:
-        '302': { description: To Google, or back to the web app with an error }
+        '302': { description: 'To Google, or back to the web app with an error' }
 
   /auth/google/callback:
     get:
@@ -189,11 +191,12 @@ paths:
         - { name: state, in: query, schema: { type: string } }
         - { name: error, in: query, schema: { type: string } }
       responses:
-        '302': { description: Back to the web app, see `/auth/google` }
+        '302': { description: 'Back to the web app, see `/auth/google`' }
 
   /me:
     get:
       tags: [me]
+      security: [{ session: [] }]
       operationId: getMe
       summary: The signed-in account and its profile
       responses:
@@ -205,6 +208,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
     delete:
       tags: [me]
+      security: [{ session: [] }]
       operationId: deleteMe
       summary: Delete the account and everything in it, for good
       description: |
@@ -226,6 +230,7 @@ paths:
   /me/profile:
     patch:
       tags: [me]
+      security: [{ session: [] }]
       operationId: updateProfile
       summary: Change the profile and the two public switches
       description: |
@@ -249,6 +254,7 @@ paths:
   /me/messages:
     get:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: listMyMessages
       summary: The inbox, newest first
       description: For listening, load every page of `kind=question`; `counts.questions` is the total.
@@ -270,6 +276,7 @@ paths:
       - { $ref: '#/components/parameters/MessageId' }
     patch:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: updateMessage
       summary: Show or hide one message
       description: A reported message cannot be made public (`409 message_reported`).
@@ -287,6 +294,7 @@ paths:
         '422': { $ref: '#/components/responses/Invalid' }
     delete:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: deleteMessage
       summary: Delete one message, its answer and its audio
       responses:
@@ -300,6 +308,7 @@ paths:
       - { $ref: '#/components/parameters/MessageId' }
     put:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: answerMessage
       summary: Answer a question, or change the answer
       description: Answering does not make the question public. A wish gives `409 not_a_question`.
@@ -321,6 +330,7 @@ paths:
       - { $ref: '#/components/parameters/MessageId' }
     post:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: blockSender
       summary: Block whoever sent this message
       description: |
@@ -336,6 +346,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
     delete:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: unblockSender
       summary: Undo the block made from this message
       responses:
@@ -349,6 +360,7 @@ paths:
       - { $ref: '#/components/parameters/MessageId' }
     post:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: reportMessage
       summary: Report a message. It leaves the public page at once.
       requestBody:
@@ -368,6 +380,7 @@ paths:
       - { $ref: '#/components/parameters/MessageId' }
     post:
       tags: [messages]
+      security: [{ session: [] }]
       operationId: getQuestionAudio
       summary: Get the spoken question, creating it on first use
       description: |
@@ -458,6 +471,11 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
 
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: dear_session
   parameters:
     MessageId:
       name: id
@@ -566,7 +584,7 @@ components:
       properties:
         turnstile_site_key:
           type: string
-          description: Empty only in development, where captcha is off and any token is accepted.
+          description: For the Turnstile widget. Empty only in development, where captcha is off and any token is accepted.
         google_enabled: { type: boolean, description: Hide the Google button when false. }
         tts_enabled: { type: boolean, description: Use the device voice straight away when false. }
 
@@ -588,8 +606,8 @@ components:
       example: Minh Anh
     AvatarColor:
       type: string
-      description: 'gold #F7C64F "Vàng kim", rose #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"'
-      enum: [gold, rose, jade, red]
+      description: 'gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"'
+      enum: [gold, coral, jade, red]
     MessageKind:
       type: string
       enum: [wish, question]
@@ -773,7 +791,8 @@ components:
         captcha_token: { type: string, maxLength: 2048 }
     Audio:
       type: object
-      required: [url, expires_at]
+      required: [url, expires_at, duration_ms]
       properties:
         url: { type: string, format: uri }
+        duration_ms: { type: integer, description: 'Length of the audio, to light up the words in step' }
         expires_at: { type: string, format: date-time }
