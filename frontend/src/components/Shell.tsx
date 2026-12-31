@@ -34,7 +34,7 @@ export function Shell({ theme, level = 0, hero, burst, back, start, progress, to
     <div className="relative z-10 flex flex-none items-center gap-2.5">
       <CountdownBubble />
       <button type="button" aria-label={label} title={label} onClick={flip} className="glass round">
-        {day ? <Moon size={22} /> : <Sun size={22} />}
+        {day ? <Moon /> : <Sun />}
       </button>
     </div>
   )

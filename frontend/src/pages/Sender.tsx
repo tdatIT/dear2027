@@ -133,8 +133,8 @@ function OwnProfile({ from }: { from: string }) {
   const { data: me, isPending } = useMe()
   if (isPending) return null
   return (
-    <RouterLink to={me ? '/hop-thu' : '/dang-ky'} state={{ from }} className={`${me ? 'glass' : 'btn-pop'} flex h-12 items-center rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap max-[359px]:px-3 max-[359px]:text-sm`}>
-      {me ? 'Hộp thư' : 'Tạo profile'}<span className="whitespace-pre max-[409px]:hidden"> của tôi</span>
+    <RouterLink to={me ? '/hop-thu' : '/dang-ky'} state={{ from }} className={`${me ? 'glass' : 'btn-pop'} flex h-11 items-center rounded-full px-3.5 text-sm font-extrabold whitespace-nowrap`}>
+      {me ? 'Hộp thư' : 'Tạo profile'}<span className="whitespace-pre max-[374px]:hidden"> của tôi</span>
     </RouterLink>
   )
 }
@@ -225,7 +225,7 @@ export default function Sender() {
   const choice = 'glass flex min-h-[104px] w-full items-center gap-[18px] rounded-[30px] px-5 py-[18px] text-left'
   const top = (
     <div className="flex flex-none items-center gap-2.5 max-[359px]:-mr-2 max-[359px]:gap-2">
-      <RouterLink to="/" aria-label="Về trang chủ" title="Về trang chủ" className="glass round"><Home size={22} /></RouterLink>
+      <RouterLink to="/" aria-label="Về trang chủ" title="Về trang chủ" className="glass round"><Home /></RouterLink>
       <OwnProfile from={base} />
     </div>
   )

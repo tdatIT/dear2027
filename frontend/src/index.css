@@ -291,6 +291,11 @@
     justify-content: center;
     flex: none;
   }
+  /* The buttons of the top row. 44px is the smallest comfortable touch target. */
+  .glass.round {
+    width: 44px;
+    height: 44px;
+  }
 
   /* The art stretches with the space between heading and card, and hides when there is too little. */
   .slot {
