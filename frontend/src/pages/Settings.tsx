@@ -10,9 +10,10 @@ import { GOOGLE_ERRORS, showUrl } from '../lib/util'
 
 const say = (e: unknown) => (e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'Có lỗi xảy ra. Bạn thử lại nhé.')
 
+/** Tải lại cả trang để không còn tin nào trong bộ nhớ. */
+const leave = () => location.replace(import.meta.env.BASE_URL)
+
 function DeleteAccount({ me, confirmed, failure, onClose }: { me: Me; confirmed: boolean; failure: string; onClose: () => void }) {
-  const go = useNavigate()
-  const cache = useCache()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(failure)
@@ -22,8 +23,7 @@ function DeleteAccount({ me, confirmed, failure, onClose }: { me: Me; confirmed:
     setError('')
     try {
       await api.deleteMe(google ? {} : { password })
-      await go('/', { replace: true })
-      cache.signOut()
+      leave()
     } catch (e) {
       setError(say(e))
       setBusy(false)
@@ -82,8 +82,7 @@ export default function Settings({ me }: { me: Me }) {
   const logout = async () => {
     try {
       await api.logout()
-      await go('/', { replace: true })
-      cache.signOut()
+      leave()
     } catch (e) {
       setError(say(e))
     }

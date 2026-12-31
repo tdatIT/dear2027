@@ -46,11 +46,6 @@ export function useCache() {
       qc.removeQueries({ queryKey: ['questions'] })
       qc.setQueryData(['me'], me)
     },
-    signOut() {
-      qc.removeQueries({ queryKey: ['inbox'] })
-      qc.removeQueries({ queryKey: ['questions'] })
-      qc.setQueryData(['me'], null)
-    },
     setProfile(profile: Profile) {
       qc.setQueryData<Me | null>(['me'], (me) => me && { ...me, profile })
       // `visible` của từng tin phụ thuộc công tắc công khai.
