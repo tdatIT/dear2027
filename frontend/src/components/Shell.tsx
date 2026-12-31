@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTheme } from '../theme'
 import { CountdownBubble } from './Countdown'
+import { Fireworks } from './Fireworks'
 import { Back, Moon, Sun } from './icons'
 
 const NIGHTS = [['#23050A', '#4A0C14'], ['#2E070C', '#5C0F18'], ['#3D0A10', '#74141E']]
@@ -51,6 +52,7 @@ export function Shell({ theme, level = 0, hero, burst, back, progress, top = 'ba
             <path d={BURST} transform="translate(212 64) scale(0.4)" />
           </svg>
         )}
+        {burst && <Fireworks />}
         <svg viewBox="0 0 400 400" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-[52%] w-full">
           <path d="M0 300C90 230 170 260 240 295S350 330 400 270V400H0z" style={{ fill: w3, transition: EASE }} />
         </svg>

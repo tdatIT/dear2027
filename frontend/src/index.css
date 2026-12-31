@@ -378,6 +378,26 @@
 .shot-note {
   animation: ask 0.4s 0.65s ease-out backwards;
 }
+.ray {
+  opacity: 0;
+  stroke-dasharray: 30 300;
+  animation: ray 4.5s linear infinite;
+}
+@keyframes ray {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 30;
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  20% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -66;
+  }
+}
 @keyframes flash {
   0%,
   22% {
