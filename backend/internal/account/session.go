@@ -39,6 +39,12 @@ func (s *Service) setSessionCookie(w http.ResponseWriter, token string, maxAge i
 func (s *Service) clearSessionCookie(w http.ResponseWriter) { s.setSessionCookie(w, "", -1) }
 
 func (s *Service) openSession(w http.ResponseWriter, r *http.Request, userID string) error {
+	// Signing in again replaces the browser's session, so the old one must not live on.
+	if old := SessionToken(r); old != "" {
+		if err := s.Queries.DeleteSession(r.Context(), security.HashToken(old)); err != nil {
+			return err
+		}
+	}
 	token := security.Token()
 	err := s.Queries.CreateSession(r.Context(), store.CreateSessionParams{
 		TokenHash: security.HashToken(token), UserID: userID, ExpiresAt: time.Now().Add(sessionLife),
@@ -68,6 +74,9 @@ func (s *Service) currentSession(r *http.Request) (store.Session, string, error)
 	return session, token, err
 }
 
+// accountHeader names the account that the page shows. Another tab may have signed in as someone else since.
+const accountHeader = "X-Dear-Account"
+
 // Required lets only signed-in owners through, and renews a session that is past half its life.
 func (s *Service) Required(next http.Handler) http.Handler {
 	return httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
@@ -77,6 +86,9 @@ func (s *Service) Required(next http.Handler) http.Handler {
 		}
 		if err != nil {
 			return err
+		}
+		if shown := r.Header.Get(accountHeader); shown != "" && shown != session.UserID {
+			return httpx.Fail(http.StatusUnauthorized, api.ErrorCodeAccountChanged, "Bạn đã đổi tài khoản ở tab khác. Bạn tải lại trang nhé.")
 		}
 		if time.Until(session.ExpiresAt) < sessionLife/2 {
 			err := s.Queries.ExtendSession(r.Context(), store.ExtendSessionParams{TokenHash: session.TokenHash, ExpiresAt: time.Now().Add(sessionLife)})

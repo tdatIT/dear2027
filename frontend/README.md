@@ -57,3 +57,15 @@ docker run --rm -p 8081:8080 -e API_UPSTREAM=host.docker.internal:8080 dear2027-
 | `TRUSTED_PROXIES` | `127.0.0.1/32` | Dải IP của proxy đứng trước, để lấy đúng IP người dùng. Thiếu giá trị này thì backend tính giới hạn lượt gửi theo IP của proxy, tức là gộp chung mọi người. |
 
 Khác với Worker: khi dán link `/u/...` lên mạng xã hội, bản xem trước không có tên chủ hộp thư. Image không tự lo HTTPS, cần một proxy có HTTPS đứng trước.
+
+## Kiểm thử trên trình duyệt
+
+`e2e/` thử đăng ký, đăng nhập, đăng xuất và chuyển tài khoản bằng Chrome trên máy, với API, Worker và một trang giả làm Google. Cần Go, Chrome và một Postgres 18 trống:
+
+```sh
+podman run -d --name dear2027-e2e-pg -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD=dev docker.io/library/postgres:18.7-alpine
+TEST_DATABASE_URL='postgres://postgres:dev@127.0.0.1:55439/postgres' npm run test:e2e
+podman rm -f dear2027-e2e-pg
+```
+
+Dùng Postgres mới cho mỗi lần chạy, vì API chỉ cho mỗi mạng đăng ký 20 tài khoản một giờ.

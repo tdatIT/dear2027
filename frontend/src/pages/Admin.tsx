@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, leave } from '../api/client'
 import type { Me, OpenReport } from '../api/types'
 import { Shell } from '../components/Shell'
 import { Alert, Heading, Panel, Sheet } from '../components/ui'
@@ -63,8 +63,7 @@ function SwitchAccount({ me }: { me: Me }) {
     setBusy(true)
     setError('')
     try {
-      await api.logout()
-      location.replace(`${import.meta.env.BASE_URL}dang-nhap`)
+      await leave('dang-nhap')
     } catch (e) {
       setError(say(e))
       setBusy(false)
@@ -92,8 +91,7 @@ function Dashboard() {
   const [failure, setFailure] = useState('')
   const logout = async () => {
     try {
-      await api.logout()
-      location.replace(import.meta.env.BASE_URL)
+      await leave()
     } catch (e) {
       setFailure(say(e))
     }

@@ -33,6 +33,7 @@ func (e AvatarColor) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
+	ErrorCodeAccountChanged     ErrorCode = "account_changed"
 	ErrorCodeBadRequest         ErrorCode = "bad_request"
 	ErrorCodeCaptchaFailed      ErrorCode = "captcha_failed"
 	ErrorCodeInternal           ErrorCode = "internal"
@@ -58,6 +59,8 @@ const (
 // Valid indicates whether the value is a known member of the ErrorCode enum.
 func (e ErrorCode) Valid() bool {
 	switch e {
+	case ErrorCodeAccountChanged:
+		return true
 	case ErrorCodeBadRequest:
 		return true
 	case ErrorCodeCaptchaFailed:
@@ -304,6 +307,9 @@ type LoginRequest struct {
 
 // Me defines model for Me.
 type Me struct {
+	// Id For `X-Dear-Account`
+	Id string `json:"id"`
+
 	// IsAdmin May open the admin page
 	IsAdmin bool    `json:"is_admin"`
 	Login   MeLogin `json:"login"`

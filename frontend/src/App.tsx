@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { ApiError } from './api/client'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { ApiError, session } from './api/client'
 import { useMe } from './api/hooks'
 import type { Me } from './api/types'
 import { Blank, Shell } from './components/Shell'
@@ -29,11 +29,19 @@ const client = new QueryClient({
   },
 })
 
+session.lost = () => void client.invalidateQueries({ queryKey: ['me'] })
+
+// The back button can bring back a page exactly as it was, with the messages of someone who has signed out since.
+addEventListener('pageshow', (e) => {
+  if (e.persisted && session.account) location.reload()
+})
+
 /** A screen only for the inbox owner. */
 function Owner({ children }: { children: (me: Me) => ReactNode }) {
   const { data: me, isPending, error, refetch } = useMe()
+  const { pathname, search } = useLocation()
   if (isPending) return <Blank />
-  if (error)
+  if (error && !me)
     return (
       <Shell theme="day">
         <section className="screen">
@@ -42,7 +50,7 @@ function Owner({ children }: { children: (me: Me) => ReactNode }) {
         </section>
       </Shell>
     )
-  if (!me) return <Navigate to="/dang-nhap" replace />
+  if (!me) return <Navigate to="/dang-nhap" replace state={{ from: pathname + search }} />
   if (!me.profile.onboarded || !me.username) return <Navigate to="/dang-ky?google=tiep" replace />
   return children(me)
 }

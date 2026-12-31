@@ -56,7 +56,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	}
 	if c.GoogleEnabled() {
 		accounts.Google = &account.Google{
-			Issuer: cmp.Or(out.GoogleIssuer, "https://accounts.google.com"), ClientID: c.GoogleClientID, ClientSecret: c.GoogleClientSecret,
+			Issuer: cmp.Or(out.GoogleIssuer, c.GoogleIssuer), ClientID: c.GoogleClientID, ClientSecret: c.GoogleClientSecret,
 			RedirectURL: c.PublicOrigin + c.APIPath() + "/auth/google/callback",
 		}
 	}

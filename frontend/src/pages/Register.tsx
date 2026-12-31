@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { api, ApiError, googleUrl } from '../api/client'
+import { api, ApiError, googleUrl, leave } from '../api/client'
 import { useCache, useConfig, useMe, useUsernameCheck } from '../api/hooks'
 import type { AvatarColor } from '../api/types'
 import { Art } from '../components/Art'
@@ -116,13 +116,13 @@ export default function Register() {
       chosen.profile = await api.updateProfile({ display_name: name.trim() })
       if (!chosen.profile.onboarded) to('greeting')
     } finally {
-      cache.signIn(chosen) // the username is saved, so if renaming fails only the name is asked again
+      await cache.signIn(chosen) // the username is saved, so if renaming fails only the name is asked again
     }
   })
   const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
     const r = await api.register({ username, email, password, display_name: name.trim(), captcha_token }).catch(orTaken)
     if (!r) return
-    cache.signIn(r.me)
+    await cache.signIn(r.me)
     to('greeting')
   })
   const saveGreeting = () => attempt(async () => {
@@ -148,6 +148,10 @@ export default function Register() {
   const ready = usernameOk(username) && !isTaken && name.trim() !== '' && !busy
   const suggestion = check.result?.suggestion
   const canGoogle = config?.google_enabled ?? false
+  // Someone who picked the wrong Google account is otherwise stuck here: every other page leads back to this one.
+  const switchAccount = resumed && me && (
+    <button type="button" className="btn-text" disabled={busy} onClick={() => attempt(() => leave('dang-nhap'))}>Đổi tài khoản</button>
+  )
   const nameField = (
     <>
       <Field id="name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
@@ -181,6 +185,7 @@ export default function Register() {
             {nameField}
             <Alert>{error}</Alert>
             <button type="submit" className="btn" disabled={!ready}>Tiếp tục<Arrow /></button>
+            {switchAccount}
           </Panel>
         </section>
       )}
@@ -192,6 +197,7 @@ export default function Register() {
             {nameField}
             <Alert>{error}</Alert>
             <button type="submit" className="btn" disabled={!name.trim() || busy}>Tiếp tục<Arrow /></button>
+            {switchAccount}
           </Panel>
         </section>
       )}

@@ -23,6 +23,7 @@ type Config struct {
 	TurnstileSiteKey string
 	TurnstileSecret  string
 
+	GoogleIssuer       string // another one only in local tests
 	GoogleClientID     string
 	GoogleClientSecret string
 
@@ -77,6 +78,7 @@ func FromEnv() (Config, error) {
 		ProxySecret:        os.Getenv("PROXY_SECRET"),
 		TurnstileSiteKey:   os.Getenv("TURNSTILE_SITE_KEY"),
 		TurnstileSecret:    os.Getenv("TURNSTILE_SECRET"),
+		GoogleIssuer:       cmp.Or(os.Getenv("GOOGLE_ISSUER"), "https://accounts.google.com"),
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		TTSCredentialsFile: os.Getenv("TTS_CREDENTIALS_FILE"),
@@ -116,6 +118,7 @@ func FromEnv() (Config, error) {
 			"APP_SECRET needs at least 32 characters":       len(c.AppSecret) < 32,
 			"PROXY_SECRET needs at least 32 characters":     len(c.ProxySecret) < 32,
 			"METRICS_PASSWORD needs at least 24 characters": c.MetricsPassword != "" && len(c.MetricsPassword) < 24,
+			"GOOGLE_ISSUER is only for local tests":         c.GoogleIssuer != "https://accounts.google.com",
 			"TURNSTILE_SITE_KEY and _SECRET are required":   c.TurnstileSiteKey == "" || c.TurnstileSecret == "",
 		} {
 			if bad {

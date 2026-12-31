@@ -15,6 +15,10 @@ info:
     **Origin.** Every POST, PUT, PATCH and DELETE needs an `Origin` header equal to the web app's origin.
     Browsers add it by themselves. Anything else gets `403 origin_not_allowed`.
 
+    **Account.** All tabs of a browser share one session, so another tab may have switched accounts. The page
+    sends the `id` from `/me` as `X-Dear-Account` on every other call for the owner. When the session belongs to
+    someone else: `401 account_changed`, and nothing is done. Without the header there is no check.
+
     **Text.** Lengths count Unicode characters after NFC normalisation, not bytes. Text is plain text and
     is never HTML. Leading and trailing white space is removed.
 
@@ -613,7 +617,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/InboxMessage' }
     Unauthorized:
-      description: '`unauthenticated` or `invalid_credentials`'
+      description: '`unauthenticated`, `account_changed` or `invalid_credentials`'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -653,6 +657,7 @@ components:
         - invalid_cursor
         - bad_request
         - unauthenticated
+        - account_changed
         - invalid_credentials
         - origin_not_allowed
         - captcha_failed
@@ -764,8 +769,9 @@ components:
 
     Me:
       type: object
-      required: [login, profile, is_admin]
+      required: [id, login, profile, is_admin]
       properties:
+        id: { type: string, format: uuid, description: For `X-Dear-Account` }
         login:
           type: string
           enum: [username, google]

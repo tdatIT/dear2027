@@ -19,12 +19,25 @@ export class ApiError extends Error {
 const network = () => new ApiError({ code: 'network', message: 'Chưa kết nối được. Bạn kiểm tra mạng rồi thử lại nhé.' })
 const unknown = () => new ApiError({ code: 'internal', message: 'Có lỗi ở máy chủ. Bạn thử lại sau ít phút nhé.' })
 
+/**
+ * The account this tab shows. Tabs share one session, so another tab may have switched it: the backend refuses
+ * calls that name a different account, and `lost` then finds out who is signed in now.
+ */
+export const session = { account: undefined as string | undefined, lost: () => {} }
+
 const client = createClient<paths>({
   baseUrl: API_BASE,
   credentials: 'same-origin',
   fetch: async (request: Request) => {
     if (import.meta.env.MODE === 'mock') return (await import('./mock')).mockFetch(request)
     return fetch(request)
+  },
+})
+
+client.use({
+  onRequest({ request, schemaPath }) {
+    const asking = schemaPath === '/me' && request.method === 'GET'
+    if (session.account && !asking && /^\/(me|admin)\b/.test(schemaPath)) request.headers.set('X-Dear-Account', session.account)
   },
 })
 
@@ -38,12 +51,17 @@ async function run<T>(call: Promise<{ data?: T; error?: unknown; response: Respo
   }
   if (result.response.ok) return result.data as T
   const body = (result.error as { error?: ApiErrorBody } | undefined)?.error
+  if (body && (body.code === 'unauthenticated' || body.code === 'account_changed')) session.lost()
   throw body?.code && body.message ? new ApiError(body) : unknown()
 }
 
 export const api = {
   config: () => run(client.GET('/config')),
-  me: () => run(client.GET('/me')),
+  /** `null` means not signed in. */
+  me: async () => {
+    const call = client.GET('/me')
+    return (await call.catch(() => null))?.response.status === 401 ? null : run(call)
+  },
   checkUsername: (username: string) =>
     run(client.GET('/auth/username-availability', { params: { query: { username } } })),
   register: (body: { username: string; email: string; password: string; display_name: string; captcha_token: string }) =>
@@ -90,6 +108,12 @@ export const api = {
       captcha_token: string
     },
   ) => run(client.POST('/profiles/{slug}/messages', { params: { path: { slug } }, body })),
+}
+
+/** Signs out, then loads the whole page anew so that nothing of this account stays in memory. */
+export async function leave(path = '') {
+  await api.logout()
+  location.replace(import.meta.env.BASE_URL + path)
 }
 
 /** Google needs a full page change, not fetch. */

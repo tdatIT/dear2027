@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { api, ApiError, googleUrl } from '../api/client'
+import { api, ApiError, googleUrl, leave } from '../api/client'
 import { useCache } from '../api/hooks'
 import type { Me, ProfileUpdate } from '../api/types'
 import { AvatarEditor } from '../components/AvatarEditor'
@@ -10,9 +10,6 @@ import { Alert, Field, GoogleButton, Heading, Panel, Sheet, SwitchRow } from '..
 import { GOOGLE_ERRORS, showUrl } from '../lib/util'
 
 const say = (e: unknown) => (e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'Có lỗi xảy ra. Bạn thử lại nhé.')
-
-/** Reloads the whole page so that no message stays in memory. */
-const leave = () => location.replace(import.meta.env.BASE_URL)
 
 function DeleteAccount({ me, confirmed, failure, onClose }: { me: Me; confirmed: boolean; failure: string; onClose: () => void }) {
   const [password, setPassword] = useState('')
@@ -24,7 +21,7 @@ function DeleteAccount({ me, confirmed, failure, onClose }: { me: Me; confirmed:
     setError('')
     try {
       await api.deleteMe(google ? {} : { password })
-      leave()
+      location.replace(import.meta.env.BASE_URL)
     } catch (e) {
       setError(say(e))
       setBusy(false)
@@ -82,8 +79,7 @@ export default function Settings({ me }: { me: Me }) {
   }
   const logout = async () => {
     try {
-      await api.logout()
-      leave()
+      await leave()
     } catch (e) {
       setError(say(e))
     }

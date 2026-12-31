@@ -11,6 +11,7 @@ const msg = (n: number, kind: 'wish' | 'question', body: string, sender: string 
 
 let signedIn = qs.get('khach') === null && !/\/(dang-ky|dang-nhap)/.test(location.pathname) || qs.has('google')
 const me: Me = {
+  id: id(0),
   login: qs.has('google') ? 'google' : 'username',
   username: qs.has('google') ? undefined : 'minhanh',
   is_admin: qs.has('admin'),

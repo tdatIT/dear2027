@@ -1,19 +1,30 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { api, ApiError } from './client'
+import { api, session } from './client'
 import type { InboxMessage, InboxPage, Me, MessageKind, Profile } from './types'
 
-/** `null` means not signed in. */
-export const useMe = () =>
-  useQuery<Me | null>({
+/**
+ * `null` means not signed in. It asks again whenever the person comes back to the tab. When another tab has
+ * signed out or switched accounts, the page reloads, because forms and lists still hold the old account's data.
+ */
+export function useMe() {
+  const qc = useQueryClient()
+  return useQuery<Me | null>({
     queryKey: ['me'],
-    queryFn: () =>
-      api.me().catch((e) => {
-        if (e instanceof ApiError && e.code === 'unauthenticated') return null
-        throw e
-      }),
+    queryFn: async () => {
+      const me = await api.me()
+      const shown = qc.getQueryData<Me | null>(['me'])
+      if (shown && shown.id !== me?.id) {
+        location.reload()
+        return shown
+      }
+      session.account = me?.id
+      return me
+    },
     staleTime: 60_000,
+    refetchOnWindowFocus: 'always',
   })
+}
 
 export const useConfig = () => useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
 
@@ -66,7 +77,9 @@ export function useCache() {
       },
     )
   return {
-    signIn(me: Me) {
+    async signIn(me: Me) {
+      await qc.cancelQueries({ queryKey: ['me'] }) // an answer from before the sign-in must not win
+      session.account = me.id
       qc.removeQueries({ queryKey: ['inbox'] })
       qc.removeQueries({ queryKey: ['questions'] })
       qc.setQueryData(['me'], me)

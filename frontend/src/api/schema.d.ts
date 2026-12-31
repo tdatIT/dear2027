@@ -491,7 +491,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "username_already_set" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
+        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "account_changed" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "username_already_set" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
         Error: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -561,6 +561,11 @@ export interface components {
             password?: string;
         };
         Me: {
+            /**
+             * Format: uuid
+             * @description For `X-Dear-Account`
+             */
+            id: string;
             /** @enum {string} */
             login: "username" | "google";
             /** @description Missing until a Google account has chosen one */
@@ -725,7 +730,7 @@ export interface components {
                 "application/json": components["schemas"]["InboxMessage"];
             };
         };
-        /** @description `unauthenticated` or `invalid_credentials` */
+        /** @description `unauthenticated`, `account_changed` or `invalid_credentials` */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;

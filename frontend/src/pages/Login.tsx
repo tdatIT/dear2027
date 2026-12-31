@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError, googleUrl } from '../api/client'
 import { useCache, useConfig, useMe } from '../api/hooks'
 import { Art } from '../components/Art'
@@ -18,13 +18,14 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(GOOGLE_ERRORS[params.get('loi') ?? ''] ?? '')
-  if (me) return <Navigate to={me.is_admin ? '/quan-tri' : '/hop-thu'} replace />
+  const from = (useLocation().state as { from?: string } | null)?.from
+  if (me) return <Navigate to={from ?? (me.is_admin ? '/quan-tri' : '/hop-thu')} replace />
 
   const login = async () => {
     setBusy(true)
     setError('')
     try {
-      cache.signIn(await api.login({ username: username.trim(), password }))
+      await cache.signIn(await api.login({ username: username.trim(), password }))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Có lỗi xảy ra. Bạn thử lại nhé.')
       setBusy(false)

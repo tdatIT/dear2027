@@ -639,6 +639,34 @@ func TestAdmin(t *testing.T) {
 	boss.do("POST", "/auth/login", object{"username": "admin", "password": second}).want(200)
 }
 
+func TestAccountsInOneBrowser(t *testing.T) {
+	w := newWorld(t)
+	w.owner("nam")
+	w.owner("hoa")
+	p := w.person()
+	enter := func(username string) (id string) {
+		var me struct {
+			ID string `json:"id"`
+		}
+		p.do("POST", "/auth/login", object{"username": username, "password": "nammoi2027"}).want(200).into(&me)
+		return me.ID
+	}
+	before := w.count("SELECT count(*) FROM sessions")
+	nam := enter("nam")
+	hoa := enter("hoa")
+	if n := w.count("SELECT count(*) FROM sessions"); n != before+1 {
+		t.Fatalf("the replaced session is still there: %d", n-before)
+	}
+
+	// A tab that still shows the first account must not touch the second one.
+	p.head = map[string]string{"X-Dear-Account": nam}
+	p.do("PATCH", "/me/profile", object{"display_name": "Nam"}).want(401, "account_changed")
+	p.do("DELETE", "/me", object{"password": "nammoi2027"}).want(401, "account_changed")
+	p.do("GET", "/me/messages", nil).want(401, "account_changed")
+	p.head = map[string]string{"X-Dear-Account": hoa}
+	p.do("PATCH", "/me/profile", object{"display_name": "Hoa"}).want(200)
+}
+
 func TestAdminNameTaken(t *testing.T) {
 	w := newWorld(t)
 	owner, _ := w.owner("admin")
