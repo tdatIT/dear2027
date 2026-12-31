@@ -1,7 +1,7 @@
 @import './fonts/nunito.css';
 @import 'tailwindcss';
 
-/* Giá trị màu và cỡ chữ lấy từ hàm look() trong bộ màn hình thiết kế. */
+/* Colours and font sizes come from the look() function in the design screens. */
 :root {
   --ink: #ffffff;
   --sf: #6a1822;
@@ -283,7 +283,7 @@
     flex: none;
   }
 
-  /* Tranh co giãn theo chỗ trống giữa tiêu đề và thẻ, chật quá thì ẩn. */
+  /* The art stretches with the space between heading and card, and hides when there is too little. */
   .slot {
     position: relative;
     flex: 1 1 0;
@@ -309,7 +309,7 @@
     }
   }
 
-  /* Hộp thư và trang lời chúc: danh sách cuộn bên trong, nút dưới cùng luôn thấy. */
+  /* Inbox and wishes page: the list scrolls inside, the bottom button is always visible. */
   .fit {
     height: 100dvh;
   }
@@ -361,7 +361,7 @@
   }
 }
 
-/* Thiệp hiện ra khi sao chép link. Kiểu lúc nghỉ là kiểu cuối, nên tắt chuyển động vẫn đúng. */
+/* The card shown when the link is copied. The resting style is the final one, so it is right without motion too. */
 .flash {
   position: fixed;
   inset: 0;
@@ -410,7 +410,7 @@
   }
 }
 
-/* Máy yếu, máy không hỗ trợ kính mờ, hoặc người dùng bật giảm trong suốt: dùng nền đặc. */
+/* Slow devices, no support for frosted glass, or reduced transparency switched on: use a solid background. */
 .solid .glass {
   background: var(--glass-solid);
   -webkit-backdrop-filter: none;

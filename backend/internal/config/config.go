@@ -38,6 +38,10 @@ type Config struct {
 
 	// AvatarStoreURL is where the Worker keeps and shows profile pictures. Empty switches uploads off.
 	AvatarStoreURL string
+
+	// Basic auth for /api/metrics. An empty password switches the page off.
+	MetricsUsername string
+	MetricsPassword string
 }
 
 func (c Config) GoogleEnabled() bool { return c.GoogleClientID != "" && c.GoogleClientSecret != "" }
@@ -82,6 +86,8 @@ func FromEnv() (Config, error) {
 		R2SecretKey:        os.Getenv("R2_SECRET_ACCESS_KEY"),
 		R2Bucket:           os.Getenv("R2_AUDIO_BUCKET"),
 		AvatarStoreURL:     strings.TrimRight(os.Getenv("AVATAR_STORE_URL"), "/"),
+		MetricsUsername:    cmp.Or(os.Getenv("METRICS_USERNAME"), "prometheus"),
+		MetricsPassword:    os.Getenv("METRICS_PASSWORD"),
 	}
 	var errs []error
 	number := func(name string, fallback int) int {
@@ -106,10 +112,11 @@ func FromEnv() (Config, error) {
 	}
 	if c.Production {
 		for name, bad := range map[string]bool{
-			"PUBLIC_ORIGIN must start with https://":      !c.SecureCookies(),
-			"APP_SECRET needs at least 32 characters":     len(c.AppSecret) < 32,
-			"PROXY_SECRET needs at least 32 characters":   len(c.ProxySecret) < 32,
-			"TURNSTILE_SITE_KEY and _SECRET are required": c.TurnstileSiteKey == "" || c.TurnstileSecret == "",
+			"PUBLIC_ORIGIN must start with https://":        !c.SecureCookies(),
+			"APP_SECRET needs at least 32 characters":       len(c.AppSecret) < 32,
+			"PROXY_SECRET needs at least 32 characters":     len(c.ProxySecret) < 32,
+			"METRICS_PASSWORD needs at least 24 characters": c.MetricsPassword != "" && len(c.MetricsPassword) < 24,
+			"TURNSTILE_SITE_KEY and _SECRET are required":   c.TurnstileSiteKey == "" || c.TurnstileSecret == "",
 		} {
 			if bad {
 				errs = append(errs, errors.New(name))

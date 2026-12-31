@@ -20,7 +20,7 @@ function Report({ r, onDone }: { r: OpenReport; onDone: () => Promise<unknown> }
     try {
       await work()
     } catch (e) {
-      // Đã được xử lý ở nơi khác: chỉ cần tải lại danh sách.
+      // Already dealt with elsewhere: reloading the list is enough.
       if (!(e instanceof ApiError && e.code === 'not_found')) {
         setError(say(e))
         setBusy(false)
@@ -55,7 +55,7 @@ function Report({ r, onDone }: { r: OpenReport; onDone: () => Promise<unknown> }
   )
 }
 
-/** Đang đăng nhập bằng tài khoản thường. Backend vẫn là nơi chặn, màn này chỉ giúp đổi tài khoản. */
+/** Signed in with an ordinary account. The backend does the refusing; this screen only helps to switch accounts. */
 function SwitchAccount({ me }: { me: Me }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

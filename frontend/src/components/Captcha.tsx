@@ -31,8 +31,8 @@ function loadTurnstile(): Promise<Turnstile> {
 }
 
 /**
- * Captcha Turnstile. `quiet` chỉ hiện khi Cloudflare cần người dùng bấm.
- * Mỗi mã chỉ dùng được một lần, nên gọi `reset` sau mỗi lần gửi lỗi.
+ * Turnstile captcha. `quiet` shows it only when Cloudflare needs a click.
+ * Each token works once, so call `reset` after every failed submit.
  */
 export function useCaptcha(quiet = false) {
   const { data: config, isError, refetch } = useConfig()
@@ -75,7 +75,7 @@ export function useCaptcha(quiet = false) {
     if (widget.current) window.turnstile?.reset(widget.current)
   }, [])
 
-  // Backend dev không bật captcha: hiện ô bấm như trong thiết kế.
+  // Captcha is off on the dev backend: show the checkbox from the design.
   const off = config !== undefined && !key
   const on = token !== ''
   const element = off ? (

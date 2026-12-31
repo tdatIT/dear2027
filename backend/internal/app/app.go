@@ -19,6 +19,7 @@ import (
 	"github.com/tdatIT/dear2027/backend/internal/config"
 	"github.com/tdatIT/dear2027/backend/internal/httpx"
 	"github.com/tdatIT/dear2027/backend/internal/message"
+	"github.com/tdatIT/dear2027/backend/internal/metrics"
 	"github.com/tdatIT/dear2027/backend/internal/moderation"
 	"github.com/tdatIT/dear2027/backend/internal/profile"
 	"github.com/tdatIT/dear2027/backend/internal/ratelimit"
@@ -38,6 +39,7 @@ type Outside struct {
 
 type App struct {
 	http.Handler
+	Metrics    *metrics.Metrics
 	Moderation *moderation.Service
 	Files      moderation.Files // nil when audio is not configured
 }
@@ -58,7 +60,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			RedirectURL: c.PublicOrigin + c.APIPath() + "/auth/google/callback",
 		}
 	}
-	a := &App{Moderation: &moderation.Service{Pool: pool, Queries: q}}
+	a := &App{Metrics: metrics.New(pool), Moderation: &moderation.Service{Pool: pool, Queries: q}}
 
 	var voice *speech.Service
 	if out.Synth == nil && c.TTSEnabled() {
@@ -92,9 +94,15 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil, AvatarsEnabled: out.Avatars != nil}
 	h := httpx.Handler
 
+	const health = "/healthz"
+	measured := c.BasePath + "/api/metrics" // under /api/, the only part that the proxies pass on
 	root := chi.NewRouter()
-	root.Use(recoverer)
-	root.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+	root.Use(a.Metrics.Observe(health, measured), recoverer)
+	if c.MetricsPassword != "" {
+		// Prometheus calls this server directly, so it is not behind the Worker's secret.
+		root.Method(http.MethodGet, measured, a.Metrics.Handler(c.MetricsUsername, c.MetricsPassword))
+	}
+	root.Get(health, func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
 			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 			return
@@ -102,7 +110,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 		_, _ = w.Write([]byte("ok"))
 	})
 	root.Route(c.APIPath(), func(r chi.Router) {
-		r.Use(httpx.Headers, httpx.ViaProxy(c.ProxySecret), httpx.SameOrigin(c.PublicOrigin))
+		r.Use(httpx.Headers, httpx.ViaProxy(c.ProxySecret), a.countVisitor, httpx.SameOrigin(c.PublicOrigin))
 		missing := h(func(http.ResponseWriter, *http.Request) error { return httpx.NotFound() })
 		r.NotFound(missing)
 		r.MethodNotAllowed(missing)
@@ -146,6 +154,18 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	})
 	a.Handler = root
 	return a, nil
+}
+
+// countVisitor tells people apart by their sign-in, or else by network and browser. The Worker's own calls have no browser.
+func (a *App) countVisitor(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if token := account.SessionToken(r); token != "" {
+			a.Metrics.Seen("session\x00" + token)
+		} else if browser := r.UserAgent(); browser != "" {
+			a.Metrics.Seen("visitor\x00" + httpx.ClientNet(r.Context()) + "\x00" + browser)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func recoverer(next http.Handler) http.Handler {

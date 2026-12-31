@@ -21,7 +21,7 @@ export const passwordOk = (s: string) => [...s].length >= 8
 export const emailOk = (s: string) => s.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(s)
 export const showUrl = (url: string) => url.replace(/^https?:\/\//, '')
 
-/** Trình duyệt nhúng của ứng dụng khác: Google chặn đăng nhập, và nhiều máy không lưu được ảnh. */
+/** A browser inside another app: Google refuses sign-in there, and many devices cannot save images. */
 export function inAppBrowser(ua = navigator.userAgent): boolean {
   if (/FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger|TikTok|musical_ly|BytedanceWebview|Snapchat|Twitter|Threads|Barcelona/i.test(ua)) return true
   if (/; wv\)/.test(ua)) return true
@@ -33,7 +33,7 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text)
     return true
   } catch {
-    // Trình duyệt nhúng hay chặn clipboard API, thử cách cũ.
+    // In-app browsers often block the clipboard API, so try the old way.
     const el = document.createElement('textarea')
     el.value = text
     el.readOnly = true
@@ -62,7 +62,7 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-/** Giữ tên ngắn trên cùng một dòng trong tiêu đề. */
+/** Keeps a short name on one line in a heading. */
 export const oneLine = (name: string) => (name.length <= 14 ? name.replaceAll(' ', '\u00a0') : name)
 
 export const IN_APP_NOTE = 'Muốn dùng Google, bạn mở trang này bằng Safari hoặc Chrome nhé. Google không cho đăng nhập khi trang mở bên trong app khác.'

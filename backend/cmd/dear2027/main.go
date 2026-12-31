@@ -85,6 +85,11 @@ func serve(ctx context.Context, c config.Config, pool *pgxpool.Pool) error {
 		return err
 	}
 	go a.Moderation.CleanForever(ctx, a.Files)
+	go func() {
+		for range time.Tick(time.Minute) {
+			a.Metrics.Forget()
+		}
+	}()
 
 	server := &http.Server{
 		Addr: c.Addr, Handler: a,

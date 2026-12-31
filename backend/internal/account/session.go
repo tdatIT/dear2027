@@ -50,13 +50,22 @@ func (s *Service) openSession(w http.ResponseWriter, r *http.Request, userID str
 	return nil
 }
 
-func (s *Service) currentSession(r *http.Request) (store.Session, string, error) {
+// SessionToken is the caller's session cookie, not checked, or nothing.
+func SessionToken(r *http.Request) string {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+func (s *Service) currentSession(r *http.Request) (store.Session, string, error) {
+	token := SessionToken(r)
+	if token == "" {
 		return store.Session{}, "", pgx.ErrNoRows
 	}
-	session, err := s.Queries.GetSession(r.Context(), security.HashToken(c.Value))
-	return session, c.Value, err
+	session, err := s.Queries.GetSession(r.Context(), security.HashToken(token))
+	return session, token, err
 }
 
 // Required lets only signed-in owners through, and renews a session that is past half its life.

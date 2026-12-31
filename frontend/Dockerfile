@@ -6,7 +6,7 @@ COPY . .
 RUN npm run build && rm -f dist/_headers
 
 FROM docker.io/library/caddy:2.11.9-alpine
-# Cổng 8080 không cần quyền đặc biệt, nên bỏ quyền có sẵn của file caddy để chạy được với no-new-privileges.
+# Port 8080 needs no special right, so drop the one built into the caddy file to run with no-new-privileges.
 RUN setcap -r /usr/bin/caddy
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/dist /srv/dear2027

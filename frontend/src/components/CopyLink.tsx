@@ -8,7 +8,7 @@ import { Alert, Avatar } from './ui'
 
 const GOAT = goat('#F7C64F', '#B5121B')
 
-/** Màn hình nháy như chụp ảnh, rồi tấm thiệp thu nhỏ vào giữa. Phải là dialog: thẻ kính mờ giữ chân mọi phần tử fixed nằm trong nó. */
+/** The screen flashes like a camera, then the card shrinks to the middle. It must be a dialog: a frosted card traps every fixed element inside it. */
 function CopiedCard({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -19,7 +19,7 @@ function CopiedCard({ profile, onClose }: { profile: Profile; onClose: () => voi
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [holdUrl, setHoldUrl] = useState('')
-  // Vẽ sẵn để lúc bấm là tải được ngay, và đợi thiệp hiện xong để chuyển động không bị giật.
+  // Drawn in advance so that a click downloads at once, and only after the card has appeared so that the motion stays smooth.
   useEffect(() => {
     let live = true
     const timer = setTimeout(async () => {
@@ -36,7 +36,7 @@ function CopiedCard({ profile, onClose }: { profile: Profile; onClose: () => voi
     return () => { live = false; clearTimeout(timer) }
   }, [profile])
   useEffect(() => () => { if (holdUrl) URL.revokeObjectURL(holdUrl) }, [holdUrl])
-  // Trình duyệt nhúng thường bỏ qua lệnh tải: hiện ảnh để nhấn giữ và lưu.
+  // In-app browsers often ignore downloads: show the image to press, hold and save.
   const save = () => {
     if (!blob) return
     if (inAppBrowser()) return setHoldUrl(URL.createObjectURL(blob))

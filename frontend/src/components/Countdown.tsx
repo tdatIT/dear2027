@@ -26,7 +26,7 @@ function DialView({ dial }: { dial: Dial }) {
   )
 }
 
-/** Bong bóng đếm ngược. Tự ẩn khi cả Năm mới và Tết đã qua. */
+/** Countdown bubble. Hides itself once both New Year and Tet have passed. */
 export function CountdownBubble() {
   const [open, setOpen] = useState(false)
   const [now, setNow] = useState(Date.now)

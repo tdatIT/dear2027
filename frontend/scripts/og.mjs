@@ -1,4 +1,4 @@
-// Vẽ lại public/og.png (1200 x 630) bằng Chrome trên máy: node scripts/og.mjs
+// Redraws public/og.png (1200 x 630) with the Chrome on this computer: node scripts/og.mjs
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { goat, horse } from '../src/art/zodiac.ts'

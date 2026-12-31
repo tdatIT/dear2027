@@ -10,14 +10,14 @@ const EASE = 'opacity .8s cubic-bezier(.22,.61,.36,1), fill .8s cubic-bezier(.22
 
 interface Props {
   theme: 'day' | 'night'
-  /** Độ sáng của nền đêm, 0 là tối nhất. */
+  /** Brightness of the night background, 0 is the darkest. */
   level?: 0 | 1 | 2
-  /** Màn mở đầu: sóng ban ngày nhạt hơn. */
+  /** Opening screen: the daytime waves are paler. */
   hero?: boolean
   burst?: boolean
   back?: () => void
   progress?: { at: number; of: number; unit?: string }
-  /** 'bar': hàng trên cùng. 'float': chỉ có hai nút nổi ở góc. 'none': màn tự đặt nút. */
+  /** 'bar': the top row. 'float': only two floating buttons in the corners. 'none': the screen places its own buttons. */
   top?: 'bar' | 'float' | 'none'
   fit?: boolean
   children: ReactNode | ((controls: ReactNode) => ReactNode)

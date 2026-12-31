@@ -5,18 +5,18 @@ import type { InboxMessage } from '../api/types'
 export type ReaderStatus = 'idle' | 'loading' | 'playing' | 'error' | 'done'
 interface Clip {
   src: string
-  /** Độ lớn của âm thanh, 30 mẫu mỗi giây. Rỗng khi không đọc được file. */
+  /** Loudness of the audio, 30 samples a second. Empty when the file cannot be read. */
   levels: number[]
 }
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
 const BARS = 27
 
-// Một thẻ audio dùng chung: điện thoại chỉ cho phát tiếng trên thẻ đã được chạm một lần.
+// One shared audio element: phones only play sound on an element that was started by a tap once.
 let audio: HTMLAudioElement | null = null
 const player = () => (audio ??= new Audio())
 
-/** Gọi ngay trong lượt chạm vào nút Nghe. */
+/** Call this inside the tap on the listen button. */
 export function unlockAudio() {
   const a = player()
   a.src = SILENCE
@@ -25,7 +25,7 @@ export function unlockAudio() {
     speechSynthesis.getVoices()
     speechSynthesis.speak(new SpeechSynthesisUtterance(''))
   } catch {
-    // Máy không có giọng đọc.
+    // The device has no voice.
   }
 }
 
@@ -51,12 +51,12 @@ async function loadClip(id: string): Promise<Clip> {
     const src = URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' }))
     return { src, levels: await levelsOf(data).catch(() => []) }
   } catch {
-    // Kho âm thanh không cho đọc file bằng script: vẫn phát được, chỉ mất sóng âm thật.
+    // The audio store does not let scripts read the file: it still plays, only the real waveform is missing.
     return { src: url, levels: [] }
   }
 }
 
-/** Mốc kết thúc của từng từ, tính theo tỉ lệ thời lượng, ước lượng từ độ dài chữ. */
+/** Where each word ends, as a share of the duration, estimated from the length of the words. */
 export function wordMarks(words: string[]): number[] {
   const weights = words.map((w) => w.length + 1.5 + (/[,.?!…:;]$/.test(w) ? 3 : 0))
   const total = weights.reduce((a, b) => a + b, 0)
@@ -103,7 +103,7 @@ export function useReader(questions: InboxMessage[], tts: boolean) {
     try {
       speechSynthesis.cancel()
     } catch {
-      // Máy không có giọng đọc.
+      // The device has no voice.
     }
   }, [])
   useEffect(() => {
@@ -191,7 +191,7 @@ export function useReader(questions: InboxMessage[], tts: boolean) {
           try {
             await a.play()
           } catch {
-            // Mở thẳng trang này thì trình duyệt chưa cho phát: chờ người dùng bấm nút.
+            // Opened directly, the browser does not allow sound yet: wait for a tap.
             if (live()) setStatus('idle')
             return
           }
@@ -231,7 +231,7 @@ export function useReader(questions: InboxMessage[], tts: boolean) {
         setError('Bạn bấm thử lại nhé.')
         setStatus('error')
       }
-      // Nhiều giọng không báo từng từ: ước lượng cho tới khi có mốc thật.
+      // Many voices do not report each word: estimate until a real mark arrives.
       const tick = (n: number) => {
         if (!live() || bounded || n >= words.length) return
         mark(n)
@@ -246,7 +246,7 @@ export function useReader(questions: InboxMessage[], tts: boolean) {
   )
 
   const pause = () => {
-    // Đọc xong câu nhưng chưa sang câu kế: bấm tiếp sẽ sang câu kế.
+    // This question is finished but the next has not started: resuming goes to the next one.
     halt()
     setStatus('idle')
   }

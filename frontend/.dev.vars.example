@@ -1,3 +1,3 @@
-# Chép thành .dev.vars để chạy "npm run preview:worker" trên máy.
+# Copy to .dev.vars to run "npm run preview:worker" on this computer.
 API_ORIGIN=http://localhost:8080
 PROXY_SECRET=

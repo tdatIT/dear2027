@@ -64,7 +64,7 @@ export default function ShareImage({ me }: { me: Me }) {
       </Shell>
     )
 
-  // Trình duyệt nhúng thường bỏ qua lệnh tải: hiện ảnh để nhấn giữ và lưu.
+  // In-app browsers often ignore downloads: show the image to press, hold and save.
   const save = () => {
     if (!blob) return
     if (inAppBrowser()) return setHoldUrl(URL.createObjectURL(blob))

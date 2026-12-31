@@ -148,7 +148,7 @@ export default function Inbox({ me }: { me: Me }) {
   const [replying, setReplying] = useState<string | null>(null)
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = box
 
-  // Đến từ chế độ nghe: tải thêm cho tới khi thấy câu cần trả lời.
+  // Coming from listening mode: load more until the question to answer appears.
   const found = target ? items.find((m) => m.id === target) : undefined
   useEffect(() => {
     if (!target) return

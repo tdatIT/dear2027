@@ -162,6 +162,34 @@ docker compose exec api /dear2027 admin password              # tạo tài kho�
 
 Trang admin ở `https://web.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
 
+## Metrics và log
+
+Prometheus đọc `https://dear2027-api.4tlab.com/dear2027/api/metrics` bằng basic auth. Đặt `METRICS_USERNAME` và `METRICS_PASSWORD` (ít nhất 24 ký tự, tạo bằng `openssl rand -hex 32`) trong `.env`; để trống mật khẩu thì trang này trả 404.
+
+```yaml
+- job_name: dear2027-api
+  scheme: https
+  metrics_path: /dear2027/api/metrics
+  basic_auth: { username: prometheus, password_file: /etc/prometheus/secrets/dear2027 }
+  static_configs: [{ targets: [dear2027-api.4tlab.com] }]
+```
+
+| Cần xem | Metric |
+| --- | --- |
+| CCU: số người có lượt gọi trong 5 phút gần nhất | `dear2027_active_users` |
+| Lượt gọi đang xử lý | `dear2027_http_requests_in_flight` |
+| Latency | `dear2027_http_request_duration_seconds` (p95: `histogram_quantile(0.95, sum by (le) (rate(dear2027_http_request_duration_seconds_bucket[5m])))`) |
+| Request lỗi | `dear2027_http_request_errors_total`, nhãn `class` là `4xx` hoặc `5xx` |
+| Status code | `dear2027_http_requests_total`, nhãn `status` |
+| Kết nối database | `dear2027_db_connections`, `dear2027_db_connections_max`, `dear2027_db_connection_waits_total` |
+| CPU của API, tính theo số nhân | `rate(process_cpu_seconds_total[5m])` |
+| RAM của API | `process_resident_memory_bytes` |
+| Goroutine | `go_goroutines` |
+
+CCU phân biệt người dùng theo phiên đăng nhập; khách thì theo mạng và trình duyệt. Số này chỉ nằm trong RAM dưới dạng băm và về 0 khi API khởi động lại.
+
+API ghi log JSON, mỗi lượt gọi một dòng: `docker compose logs --no-log-prefix api`. Log không ghi địa chỉ mạng, link hộp thư hay nội dung tin, nên hãy giữ như vậy.
+
 ## Nên biết
 
 - **Hạn mức Worker:** mỗi lượt mở trang và lượt gọi API đi qua Worker, nên tính vào 100.000 lượt mỗi ngày của gói miễn phí.

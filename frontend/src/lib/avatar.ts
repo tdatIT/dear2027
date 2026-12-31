@@ -3,20 +3,20 @@ const SIDE = 512
 
 export const AVATAR_TYPES = 'image/jpeg,image/png,image/webp'
 
-/** Lý do không nhận ảnh, hoặc chuỗi rỗng khi ảnh dùng được. */
+/** Why the picture is refused, or an empty string when it is fine. */
 export function avatarProblem(file: Pick<File, 'size' | 'type'>): string {
   if (!AVATAR_TYPES.split(',').includes(file.type)) return 'Bạn chọn ảnh JPEG, PNG hoặc WebP nhé.'
   if (file.size >= MAX_BYTES) return 'Ảnh này nặng quá. Bạn chọn ảnh dưới 2 MB nhé.'
   return ''
 }
 
-/** Phần vuông ở giữa ảnh. */
+/** The square in the middle of the picture. */
 export function centerSquare(width: number, height: number) {
   const side = Math.min(width, height)
   return { x: (width - side) / 2, y: (height - side) / 2, side }
 }
 
-/** Cắt vuông và thu nhỏ ngay trên máy. Vẽ lại cũng bỏ luôn vị trí chụp nằm trong file gốc. */
+/** Crops and shrinks on the device. Redrawing also drops the location stored in the original file. */
 export async function shrinkAvatar(file: File): Promise<Blob> {
   const image = await createImageBitmap(file)
   try {

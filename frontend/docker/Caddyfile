@@ -1,10 +1,10 @@
-# Phục vụ web ở /dear2027 và chuyển /dear2027/api/* tới backend, giống Worker trên Cloudflare.
+# Serves the web app at /dear2027 and passes /dear2027/api/* to the backend, like the Worker on Cloudflare.
 {
 	admin off
 	auto_https off
 	persist_config off
 	servers {
-		# Chỉ tin X-Forwarded-For từ các địa chỉ này. Đặt TRUSTED_PROXIES khi có proxy đứng trước.
+		# Trust X-Forwarded-For only from these addresses. Set TRUSTED_PROXIES when a proxy stands in front.
 		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
 		trusted_proxies_strict
 	}
@@ -18,7 +18,7 @@
 			max_size 64KB
 		}
 		reverse_proxy {$API_UPSTREAM:api:8080} {
-			# Luôn ghi đè giá trị mà trình duyệt gửi lên.
+			# Always overwrite what the browser sends.
 			header_up X-Dear-Client-IP {client_ip}
 			header_up X-Dear-Proxy-Secret "{$PROXY_SECRET}"
 		}

@@ -1,6 +1,6 @@
 import type { PublicProfile } from '../src/api/types.ts'
 
-/** Phần của R2 mà Worker dùng tới. */
+/** The part of R2 that the Worker uses. */
 export interface Bucket {
   get(key: string): Promise<{ body: ReadableStream; httpEtag: string; size: number } | null>
   put(key: string, value: ArrayBuffer, options: { httpMetadata: { contentType: string } }): Promise<unknown>
@@ -15,14 +15,14 @@ export interface Env {
 }
 
 const BASE = '/dear2027'
-/** Địa chỉ cũ. Link đã chia sẻ ở đó phải tiếp tục mở được. */
+/** The old address. Links shared there must keep working. */
 const OLD_HOST = 'game.4tlab.com'
 const HOST = 'web.4tlab.com'
 const API = `${BASE}/api/`
 const AVATAR = `${BASE}/avatar/`
 const AVATAR_MAX = 2 * 1024 * 1024
 
-/** Header cho mọi lượt gọi backend. Luôn ghi đè giá trị mà trình duyệt gửi lên. */
+/** Headers for every call to the backend. Always overwrites what the browser sends. */
 function backendHeaders(request: Request, env: Env, from?: Headers): Headers {
   const headers = new Headers(from)
   headers.delete('X-Dear-Client-IP')
@@ -40,7 +40,7 @@ async function proxyApi(request: Request, env: Env, url: URL): Promise<Response>
       method: request.method,
       headers: backendHeaders(request, env, request.headers),
       body: request.body,
-      // 302 của Google phải về tới trình duyệt, Worker không tự đi theo.
+      // Google's 302 must reach the browser; the Worker does not follow it.
       redirect: 'manual',
       cache: 'no-store',
     })
@@ -52,7 +52,7 @@ async function proxyApi(request: Request, env: Env, url: URL): Promise<Response>
   }
 }
 
-/** Trang mở ở địa chỉ cũ thì chuyển sang địa chỉ mới. Tab còn mở từ trước thì được báo tải lại. */
+/** Pages opened at the old address go to the new one. Tabs still open from before are told to reload. */
 function moved(url: URL): Response {
   if (!url.pathname.startsWith(API)) return Response.redirect(`https://${HOST}${url.pathname}${url.search}`, 302)
   return Response.json(
@@ -69,8 +69,8 @@ async function sameSecret(given: string | null, secret?: string): Promise<boolea
 }
 
 /**
- * Ảnh đại diện trong R2. Ai có link cũng xem được. Chỉ backend, với PROXY_SECRET, được ghi và xóa:
- * backend đã kiểm tra đăng nhập và vẽ lại ảnh trước khi gửi sang đây.
+ * Profile pictures in R2. Anyone with the link can view one. Only the backend, with PROXY_SECRET, may write and delete:
+ * it has checked the sign-in and redrawn the picture before sending it here.
  */
 async function avatar(request: Request, env: Env, url: URL): Promise<Response> {
   const plain = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -82,7 +82,7 @@ async function avatar(request: Request, env: Env, url: URL): Promise<Response> {
     if (!file) return plain(404)
     const headers = {
       'Content-Type': 'image/jpeg',
-      'Cache-Control': 'public, max-age=86400', // trang Quyền riêng tư hứa tối đa một ngày
+      'Cache-Control': 'public, max-age=86400', // the privacy page promises one day at most
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'X-Content-Type-Options': 'nosniff',
       ETag: file.httpEtag,
@@ -113,7 +113,7 @@ async function avatar(request: Request, env: Env, url: URL): Promise<Response> {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-/** Chèn tên chủ hộp thư vào thẻ xem trước. Chỉ có tên và ảnh con giáp, không có nội dung tin. */
+/** Puts the inbox owner's name into the preview card. Only the name and the zodiac art, never a message. */
 export function injectPreview(html: string, profile: Pick<PublicProfile, 'display_name'>, pageUrl: string): string {
   const name = escapeHtml(profile.display_name)
   const title = `Gửi gì đó cho ${name} nhé?`
@@ -161,7 +161,7 @@ export default {
     if (url.pathname === BASE) return Response.redirect(`${url.origin}${BASE}/${url.search}`, 301)
     if (url.pathname.startsWith(`${BASE}/u/`)) return profilePage(request, env, url)
     if (url.pathname.startsWith(`${BASE}/`)) return env.ASSETS.fetch(request)
-    // Route "/dear2027*" cũng khớp ví dụ /dear2027abc: trả lại cho trang gốc.
+    // The route "/dear2027*" also matches, say, /dear2027abc: hand that back to the origin site.
     return fetch(request)
   },
 }

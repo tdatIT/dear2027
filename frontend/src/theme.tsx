@@ -24,7 +24,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         try {
           localStorage.setItem(KEY, t)
         } catch {
-          // Trình duyệt chặn lưu trữ: vẫn đổi theme cho lần mở này.
+          // The browser blocks storage: still change the theme for this visit.
         }
       },
     }),
@@ -33,7 +33,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <Ctx value={value}>{children}</Ctx>
 }
 
-/** Người dùng đã chọn thì theo lựa chọn đó. Chưa chọn thì theo mặc định của màn, đi từ tối sang sáng. */
+/** The user's choice wins. Without one, the screen's default applies, going from dark to light. */
 export function useTheme(defaultTheme: Theme) {
   const { choice, choose } = useContext(Ctx)
   const theme = choice ?? defaultTheme

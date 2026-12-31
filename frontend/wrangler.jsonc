@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // game.4tlab.com là địa chỉ cũ: Worker chuyển sang web.4tlab.com. Phần còn lại của game.4tlab.com thuộc trang loto.
+  // game.4tlab.com is the old address: the Worker redirects it to web.4tlab.com. The rest of game.4tlab.com belongs to the loto site.
   "routes": [
     { "pattern": "web.4tlab.com/dear2027*", "zone_name": "4tlab.com" },
     { "pattern": "game.4tlab.com/dear2027*", "zone_name": "4tlab.com" }
@@ -15,13 +15,13 @@
     "binding": "ASSETS",
     "base_path": "/dear2027",
     "not_found_handling": "single-page-application",
-    // Mọi trang đi qua Worker để địa chỉ cũ chuyển hướng được. File tĩnh thì không, đỡ tốn hạn mức.
+    // Every page goes through the Worker so that the old address can redirect. Static files do not, which saves quota.
     "run_worker_first": ["/dear2027*", "!/dear2027/assets/*", "!/dear2027/favicon.svg", "!/dear2027/og.png", "!/dear2027/theme.js"]
   },
-  // Ảnh đại diện. Bucket để riêng tư: ảnh chỉ đi qua Worker, và chỉ backend được ghi.
+  // Profile pictures. The bucket is private: pictures only go through the Worker, and only the backend may write.
   "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "dear2027" }],
   "vars": {
-    // Địa chỉ backend trên VPS. Secret PROXY_SECRET đặt bằng "npx wrangler secret put PROXY_SECRET".
+    // Address of the backend on the VPS. Set the secret PROXY_SECRET with "npx wrangler secret put PROXY_SECRET".
     "API_ORIGIN": "https://dear2027-api.4tlab.com"
   }
 }

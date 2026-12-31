@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // Backend dev chấp nhận Origin http://localhost:5173, nên không đổi cổng và không đổi Origin.
+    // The dev backend accepts Origin http://localhost:5173, so change neither the port nor the Origin.
     proxy: { '/dear2027/api': process.env.API_PROXY ?? 'http://localhost:8080' },
   },
 })

@@ -5,7 +5,7 @@ import type { AvatarColor, Profile } from '../api/types'
 import { AVATAR_TYPES, avatarProblem, shrinkAvatar } from '../lib/avatar'
 import { Alert, Avatar, ColorPicker } from './ui'
 
-/** Ảnh đại diện. Ảnh được lưu ngay khi chọn; màu chỉ dùng khi chưa có ảnh và được lưu cùng biểu mẫu. */
+/** Profile picture. It is saved as soon as it is picked; the colour only shows without a picture and is saved with the form. */
 export function AvatarEditor({ profile, name, color, onColor }: { profile: Profile; name: string; color: AvatarColor; onColor: (c: AvatarColor) => void }) {
   const cache = useCache()
   const { data: config } = useConfig()

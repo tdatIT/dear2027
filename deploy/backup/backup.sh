@@ -7,6 +7,8 @@ set -eu
 : "${BUCKET:?R2_BACKUP_BUCKET is not set}"
 target="r2:$BUCKET"
 
+log() { printf '{"time":"%s","level":"%s","msg":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2"; }
+
 copy() {
 	: "${AGE_RECIPIENT:?}"
 	name="dear2027-$(date -u +%Y%m%d-%H%M%S).dump"
@@ -15,13 +17,13 @@ copy() {
 	if pg_dump --format=custom --no-owner --file="$work/$name" &&
 		age --recipient "$AGE_RECIPIENT" --output "$work/$name.age" "$work/$name" &&
 		rclone copyto "$work/$name.age" "$target/$name.age"; then
-		echo "saved $name.age"
+		log INFO "saved $name.age"
 		rm -rf "$work"
 		# Old copies go only after a new one is safe.
-		rclone delete --min-age "${KEEP_DAYS:-7}d" --include 'dear2027-*.dump.age' "$target" || echo "could not delete old copies" >&2
+		rclone delete --min-age "${KEEP_DAYS:-7}d" --include 'dear2027-*.dump.age' "$target" || log WARN "could not delete old copies" >&2
 	else
 		rm -rf "$work"
-		echo "BACKUP FAILED" >&2
+		log ERROR "backup failed" >&2
 		return 1
 	fi
 }

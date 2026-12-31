@@ -1,4 +1,4 @@
-/** Các tia từ tâm, mỗi tia là một nét riêng nên một path vẽ được cả chùm. */
+/** Rays from the centre, each its own stroke, so one path draws the whole burst. */
 const rays = (count: number, from: number, to: number, turn = 0) =>
   Array.from({ length: count }, (_, i) => {
     const a = ((i + turn) / count) * 2 * Math.PI
@@ -8,7 +8,7 @@ const rays = (count: number, from: number, to: number, turn = 0) =>
 const OUTER = rays(16, 8, 98)
 const INNER = rays(16, 6, 64, 0.5)
 
-// Vị trí theo phần trăm màn hình, nằm ở nửa trên để không đè lên chữ. Cỡ là tỉ lệ, trễ tính bằng giây.
+// Positions in percent of the screen, in the upper half to stay off the text. Size is a scale, delay is in seconds.
 const GOLD = 'var(--burst)'
 const RED = 'var(--pair-g)'
 const AMBER = 'var(--pair-h)'
@@ -20,7 +20,7 @@ const BURSTS = [
   { x: 90, y: 42, size: 0.85, delay: 3.6, a: GOLD, b: AMBER },
 ]
 
-/** Pháo hoa bằng SVG và CSS. Tắt chuyển động thì các tia ẩn hẳn. */
+/** Fireworks in SVG and CSS. With motion switched off the rays are hidden. */
 export const Fireworks = () => (
   <>
     {BURSTS.map(({ x, y, size, delay, a, b }) => (

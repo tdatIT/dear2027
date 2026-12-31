@@ -1,4 +1,4 @@
-// Đặt theme trước khi vẽ trang để không nháy màu. Chưa chọn thì theo mặc định của từng màn.
+// Sets the theme before the first paint so the colours do not flash. Without a choice, each screen has its own default.
 ;(function () {
   var saved = null
   try {

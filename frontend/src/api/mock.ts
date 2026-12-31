@@ -1,4 +1,4 @@
-// Backend giả trong bộ nhớ, chỉ dùng cho "npm run dev:mock". Không nằm trong bản build thật.
+// A fake backend in memory, only for "npm run dev:mock". It is not part of the real build.
 import type { ErrorCode, InboxMessage, Me, OpenReport } from './types'
 
 const qs = new URLSearchParams(location.search)

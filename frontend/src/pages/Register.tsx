@@ -13,7 +13,7 @@ import { Alert, Avatar, Divider, Field, GoogleButton, Heading, Notice, Panel, Sw
 import { emailOk, IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
 
 type Step = 'username' | 'name' | 'password' | 'greeting' | 'public' | 'share'
-// Bước tên riêng chỉ dành cho tài khoản đã tạo mà chưa xong wizard, nên nó thay chỗ bước mật khẩu.
+// The separate name step is only for accounts that exist but have not finished the wizard, so it takes the place of the password step.
 const AT: Record<Step, number> = { username: 1, name: 2, password: 2, greeting: 3, public: 4, share: 0 }
 const GREETING = 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!'
 
@@ -50,7 +50,7 @@ export default function Register() {
   const [params] = useSearchParams()
   const { data: config } = useConfig()
   const { data: me, isPending } = useMe()
-  // Tài khoản đã tạo nhưng chưa xong wizard (Google, hoặc tải lại trang giữa chừng) thì đi tiếp, không tạo lại.
+  // An account that exists but has not finished the wizard (Google, or a reload half-way) carries on instead of registering again.
   const [resumed, setResumed] = useState(params.has('google'))
   const [step, setStep] = useState<Step>('username')
   const [username, setUsername] = useState('')
@@ -71,7 +71,7 @@ export default function Register() {
   const color = pickedColor ?? profile?.avatar_color ?? 'gold'
 
   if (isPending) return <Blank theme="night" />
-  // Tài khoản Google chưa có username thì chọn ở bước đầu, kể cả khi đã xong wizard từ trước.
+  // A Google account without a username picks one in the first step, even when the wizard was finished before.
   const choosing = !!me && !me.username
   if (step === 'username' && me) {
     if (!choosing && me.profile.onboarded) return <Navigate to="/hop-thu" replace />
@@ -116,7 +116,7 @@ export default function Register() {
       chosen.profile = await api.updateProfile({ display_name: name.trim() })
       if (!chosen.profile.onboarded) to('greeting')
     } finally {
-      cache.signIn(chosen) // username đã lưu, nên lỗi ở bước đổi tên thì chỉ còn hỏi lại tên
+      cache.signIn(chosen) // the username is saved, so if renaming fails only the name is asked again
     }
   })
   const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
@@ -140,7 +140,7 @@ export default function Register() {
     username: choosing ? undefined : () => go('/'),
     name: undefined,
     password: () => to('username'),
-    greeting: resumed ? () => to('name') : undefined, // vừa tạo tài khoản xong thì không quay lại bước mật khẩu
+    greeting: resumed ? () => to('name') : undefined, // right after creating the account there is no way back to the password step
     public: () => to('greeting'),
     share: undefined,
   }[step]

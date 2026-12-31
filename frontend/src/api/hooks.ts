@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from './client'
 import type { InboxMessage, InboxPage, Me, MessageKind, Profile } from './types'
 
-/** `null` là chưa đăng nhập. */
+/** `null` means not signed in. */
 export const useMe = () =>
   useQuery<Me | null>({
     queryKey: ['me'],
@@ -24,7 +24,7 @@ const usernameCheck = (username: string) => ({
   retry: false,
 })
 
-/** Kiểm tra username khi người dùng ngừng gõ một chút. `ask` trả lời ngay, dùng lại kết quả vừa có. */
+/** Checks the username once typing pauses. `ask` answers at once and reuses a fresh result. */
 export function useUsernameCheck(username: string, enabled: boolean) {
   const qc = useQueryClient()
   const [settled, setSettled] = useState(username)
@@ -73,7 +73,7 @@ export function useCache() {
     },
     setProfile(profile: Profile) {
       qc.setQueryData<Me | null>(['me'], (me) => me && { ...me, profile })
-      // `visible` của từng tin phụ thuộc công tắc công khai.
+      // `visible` of every message depends on the public switches.
       void qc.invalidateQueries({ queryKey: ['inbox'] })
     },
     putMessage(m: InboxMessage) {
@@ -88,7 +88,7 @@ export function useCache() {
   }
 }
 
-/** Mọi câu hỏi trong hộp thư, cho chế độ nghe. */
+/** Every question in the inbox, for listening mode. */
 export const useAllQuestions = () =>
   useQuery({
     queryKey: ['questions'],

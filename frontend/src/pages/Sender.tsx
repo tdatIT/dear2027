@@ -38,7 +38,7 @@ function Sign({ profile, kind, text, onSent }: { profile: PublicProfile; kind: M
   const captcha = useCaptcha(true)
   const [anonymous, setAnonymous] = useState(true)
   const [from, setFrom] = useState('')
-  // Bấm gửi khi captcha chưa xong thì chờ, có mã là gửi ngay.
+  // Send pressed before the captcha is done: wait, and send as soon as there is a token.
   const [wanted, setWanted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -133,7 +133,7 @@ export default function Sender() {
   const base = `/u/${slug}`
   const go = (s = '') => navigate(s ? `${base}/${s}` : base)
   const { data: profile, error, refetch } = useQuery({ queryKey: ['profile', slug], queryFn: () => api.profile(slug), staleTime: 60_000 })
-  // Nội dung chỉ nằm trong bộ nhớ trang, tải lại là mất.
+  // The text lives only in page memory; a reload loses it.
   const [kind, setKind] = useState<MessageKind | null>(null)
   const [text, setText] = useState('')
   const [sender, setSender] = useState('')

@@ -4,7 +4,7 @@ const HORSE = horse('var(--art-p)', 'var(--art-c)')
 const GOAT = goat('var(--art-p)', 'var(--art-c)')
 const PAIR = `${horse('var(--pair-h)', 'var(--pair-c)')}<g transform="translate(350 0)">${goat('var(--pair-g)', 'var(--pair-c)')}</g>`
 
-// Chuỗi SVG là hằng số trong mã nguồn, không có dữ liệu người dùng.
+// The SVG strings are constants in the source, with no user data.
 export function Art({ kind, nodding }: { kind: 'horse' | 'goat'; nodding?: boolean }) {
   return (
     <div aria-hidden="true" className="slot">

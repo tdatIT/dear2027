@@ -28,7 +28,7 @@ const client = createClient<paths>({
   },
 })
 
-/** Trả về dữ liệu, hoặc ném ApiError có thông báo tiếng Việt hiển thị được ngay. */
+/** Returns the data, or throws an ApiError whose Vietnamese message can be shown as it is. */
 async function run<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   let result
   try {
@@ -55,7 +55,7 @@ export const api = {
     run(client.PATCH('/me/profile', { body })),
   uploadAvatar: (picture: Blob) =>
     run(client.PUT('/me/avatar', {
-      // Kiểu sinh ra từ openapi.yaml coi dữ liệu nhị phân là chuỗi.
+      // The types generated from openapi.yaml treat binary data as a string.
       body: picture as unknown as string,
       bodySerializer: (b) => b,
       headers: { 'Content-Type': picture.type },
@@ -92,5 +92,5 @@ export const api = {
   ) => run(client.POST('/profiles/{slug}/messages', { params: { path: { slug } }, body })),
 }
 
-/** Google cần chuyển cả trang, không dùng fetch. */
+/** Google needs a full page change, not fetch. */
 export const googleUrl = (intent?: 'delete') => `${API_BASE}/auth/google${intent ? `?intent=${intent}` : ''}`

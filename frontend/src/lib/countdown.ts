@@ -13,7 +13,7 @@ const TARGETS = [
 ]
 const two = (n: number) => String(n).padStart(2, '0')
 
-/** `near` là mốc gần nhất chưa tới, hoặc null khi cả hai mốc đã qua. */
+/** `near` is the closest date still to come, or null when both have passed. */
 export function countdown(now: number) {
   let near: { value: number; unit: string; arc: number; label: string } | null = null
   const dials: Dial[] = TARGETS.map((t) => {

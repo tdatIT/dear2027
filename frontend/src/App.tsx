@@ -29,7 +29,7 @@ const client = new QueryClient({
   },
 })
 
-/** Màn chỉ dành cho chủ hộp thư. */
+/** A screen only for the inbox owner. */
 function Owner({ children }: { children: (me: Me) => ReactNode }) {
   const { data: me, isPending, error, refetch } = useMe()
   if (isPending) return <Blank />

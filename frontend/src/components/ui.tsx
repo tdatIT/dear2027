@@ -38,7 +38,7 @@ export const UsernameField = (props: Omit<ComponentProps<typeof Field>, 'label' 
   )
 }
 
-/** Ảnh của chủ hộp thư. Chưa có ảnh, hoặc ảnh không tải được, thì hiện chữ cái trên nền màu. */
+/** The inbox owner's picture. Without one, or when it fails to load, a letter on a colour. */
 export function Avatar({ name, color, src }: { name: string; color: AvatarColor; src?: string }) {
   const [broken, setBroken] = useState<string>()
   if (src && src !== broken) {
@@ -97,7 +97,7 @@ export const GoogleButton = ({ onClick, children = 'Tiếp tục với Google' }
   <button type="button" className="btn-google" onClick={onClick}><Google />{children}</button>
 )
 
-/** Hộp thoại dưới cùng, dùng thẻ dialog của trình duyệt nên có sẵn khóa tiêu điểm và phím Esc. */
+/** Bottom sheet. It uses the browser's dialog element, so the focus trap and Esc come for free. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {

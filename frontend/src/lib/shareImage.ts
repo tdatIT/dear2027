@@ -18,7 +18,7 @@ export interface ShareContent {
   theme: (typeof SHARE_THEMES)[number]
 }
 
-// Vẽ theo khung 360 x 640 rồi phóng lên 1080 x 1920.
+// Drawn on a 360 x 640 frame, then scaled up to 1080 x 1920.
 const W = 360
 const H = 640
 const SCALE = 3
@@ -35,7 +35,7 @@ export function wrap(measure: (s: string) => number, text: string, width: number
     }
     if (line) lines.push(line)
     line = ''
-    // Từ dài hơn cả dòng thì cắt theo ký tự.
+    // A word longer than the line is cut by character.
     for (const ch of word) {
       if (line && measure(line + ch) > width) {
         lines.push(line)
@@ -57,7 +57,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Vẽ ảnh ngay trên máy, câu hỏi không gửi đi đâu. */
+/** Draws the image on the device; the question is sent nowhere. */
 export async function drawShareImage(canvas: HTMLCanvasElement, c: ShareContent): Promise<void> {
   const sample = c.name + c.from + c.question + c.answer + c.link
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 0 350 300" width="1050" height="900">${goat(c.theme.art, c.theme.bg)}</svg>`
@@ -86,7 +86,7 @@ export async function drawShareImage(canvas: HTMLCanvasElement, c: ShareContent)
   g.textAlign = 'left'
   g.fillText(wrap(measure, c.name, W - 2 * PAD - yearWidth - 12)[0], PAD, PAD + 17)
 
-  // Câu hỏi dài thì giảm cỡ chữ để luôn còn chỗ cho câu trả lời và tranh.
+  // A long question gets smaller text, so there is always room for the answer and the art.
   const inner = W - 2 * PAD - 36
   let qSize = 18
   let qLines: string[]
@@ -130,14 +130,14 @@ export async function drawShareImage(canvas: HTMLCanvasElement, c: ShareContent)
   if (height > 40) g.drawImage(art, (W - (height * 350) / 300) / 2, linkY - lSize - 14 - height, (height * 350) / 300, height)
 }
 
-/** Tấm thiệp mời gửi lời chúc, cùng bố cục với thiệp hiện ra khi sao chép link. */
+/** The card that invites wishes, laid out like the one shown when the link is copied. */
 export async function drawCardImage(canvas: HTMLCanvasElement, p: Pick<Profile, 'display_name' | 'avatar_color' | 'avatar_url' | 'url'>): Promise<void> {
   const [bg, ink, gold] = ['#B5121B', '#FFF3CF', '#F7C64F']
   const link = showUrl(p.url)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 0 350 300" width="1050" height="900">${goat(gold, bg)}</svg>`
   const [art, photo] = await Promise.all([
     loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`),
-    // Ảnh đại diện không tải được thì vẽ chữ cái, giống trên màn hình.
+    // When the profile picture fails to load, draw the letter, as on the screen.
     p.avatar_url ? loadImage(p.avatar_url).catch(() => null) : null,
     ...[800, 900].map((w) => document.fonts.load(`${w} 20px Nunito`, p.display_name + INVITE + link)),
   ])
