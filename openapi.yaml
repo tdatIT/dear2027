@@ -1,0 +1,779 @@
+openapi: 3.0.3
+info:
+  title: Dear2027 API
+  version: 1.0.0
+  description: |
+    Contract between `frontend/` and `backend/`. Types on both sides are generated from this file.
+
+    **Same origin.** The API lives at `/dear2027/api/v1` on the same host as the web app, so the browser
+    sends cookies by itself and no CORS headers exist. In development, proxy `/dear2027/api` to the Go
+    server (default `http://localhost:8080`) from Vite.
+
+    **Cookies.** `dear_session` (owner) and `dear_sender` (visitor) are HttpOnly, SameSite=Lax and
+    `Path=/dear2027`. Scripts never read them.
+
+    **Origin.** Every POST, PUT, PATCH and DELETE needs an `Origin` header equal to the web app's origin.
+    Browsers add it by themselves. Anything else gets `403 origin_not_allowed`.
+
+    **Text.** Lengths count Unicode characters after NFC normalisation, not bytes. Text is plain text and
+    is never HTML. Leading and trailing white space is removed.
+
+    **Errors.** Every error has the `Error` shape. Branch on `error.code`; `error.message` is Vietnamese
+    text that can be shown as is. A `429` also carries `Retry-After` and `error.retry_after` in seconds.
+servers:
+  - url: /dear2027/api/v1
+tags:
+  - name: config
+  - name: auth
+  - name: me
+  - name: messages
+  - name: public
+
+paths:
+  /config:
+    get:
+      tags: [config]
+      operationId: getConfig
+      summary: Which optional services are switched on
+      responses:
+        '200':
+          description: Public configuration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Config' }
+
+  /auth/username-availability:
+    get:
+      tags: [auth]
+      operationId: checkUsername
+      summary: Is this username free (step 1 of the wizard)
+      parameters:
+        - name: username
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Username' }
+      responses:
+        '200':
+          description: Availability, with a free suggestion when it is taken
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsernameAvailability' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create a username account and sign in
+      description: |
+        Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
+        `recovery_code` is returned only here and by `/auth/reset`; it cannot be read again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Created. Sets `dear_session`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountWithRecoveryCode' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`username_taken`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with a username
+      description: A wrong username and a wrong password give the same `invalid_credentials`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in. Sets `dear_session`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Set a new password with the recovery code
+      description: |
+        Signs every other device out, signs this one in, and replaces the recovery code. Show the new code
+        on the same screen as after registration. A wrong username and a wrong code both give
+        `invalid_recovery`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetRequest' }
+      responses:
+        '200':
+          description: Changed. Sets `dear_session`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountWithRecoveryCode' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign out on this device
+      responses:
+        '204': { description: Signed out. Also returned when there was no session. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /auth/google:
+    get:
+      tags: [auth]
+      operationId: startGoogle
+      summary: Go to Google to register, sign in, or confirm before deleting the account
+      description: |
+        Navigate the whole page here (`location.href`), do not `fetch`. Google refuses embedded browsers,
+        so show the "open in Safari or Chrome" note there instead of the button.
+
+        The browser always comes back to the web app:
+
+        | Result | Page |
+        | --- | --- |
+        | New account | `/dang-ky?google=moi` (continue at the name step) |
+        | Existing account, wizard unfinished | `/dang-ky?google=tiep` |
+        | Existing account | `/hop-thu` |
+        | Confirmed for deletion | `/cai-dat?google=da-xac-nhan` |
+        | Cancelled at Google | `/dang-nhap?loi=google_cancelled` |
+        | Failed | `/dang-nhap?loi=google_failed` |
+        | Not configured | `/dang-nhap?loi=google_unavailable` |
+        | Too many attempts | `/dang-nhap?loi=rate_limited` |
+
+        With `intent=delete`, the failures go to `/cai-dat?loi=…` instead, and choosing a different Google
+        account gives `loi=google_mismatch`.
+      parameters:
+        - name: intent
+          in: query
+          schema:
+            type: string
+            enum: [login, delete]
+            default: login
+      responses:
+        '302': { description: To Google, or back to the web app with an error }
+
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      operationId: googleCallback
+      summary: Google returns here. The frontend never calls it.
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Back to the web app, see `/auth/google` }
+
+  /me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: The signed-in account and its profile
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: Delete the account and everything in it, for good
+      description: |
+        A username account sends `password`. A Google account first goes through
+        `/auth/google?intent=delete`, then calls this within 10 minutes with an empty object; otherwise it
+        gets `403 reauth_required`. A wrong password gives `401 invalid_credentials`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeleteAccountRequest' }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /me/profile:
+    patch:
+      tags: [me]
+      operationId: updateProfile
+      summary: Change the profile and the two public switches
+      description: |
+        Send only what changes. While `onboarded` is false, changing `display_name` also makes a new
+        `slug`. After that the link never changes. Send `onboarded: true` with the last wizard step.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileUpdate' }
+      responses:
+        '200':
+          description: The profile after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /me/messages:
+    get:
+      tags: [messages]
+      operationId: listMyMessages
+      summary: The inbox, newest first
+      description: For listening, load every page of `kind=question`; `counts.questions` is the total.
+      parameters:
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/MessageKind' } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InboxPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /me/messages/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/MessageId' }
+    patch:
+      tags: [messages]
+      operationId: updateMessage
+      summary: Show or hide one message
+      description: A reported message cannot be made public (`409 message_reported`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/InboxMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [messages]
+      operationId: deleteMessage
+      summary: Delete one message, its answer and its audio
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/messages/{id}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/MessageId' }
+    put:
+      tags: [messages]
+      operationId: answerMessage
+      summary: Answer a question, or change the answer
+      description: Answering does not make the question public. A wish gives `409 not_a_question`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnswerRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/InboxMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /me/messages/{id}/block:
+    parameters:
+      - { $ref: '#/components/parameters/MessageId' }
+    post:
+      tags: [messages]
+      operationId: blockSender
+      summary: Block whoever sent this message
+      description: |
+        Only this message gets `blocked: true`. Other messages from the same person are not marked, because
+        that would tell the owner which messages share a sender. The technical id behind a block is erased
+        after 30 days, and the block ends with it. When the id of an old message is already gone:
+        `409 sender_unknown`.
+      responses:
+        '200': { $ref: '#/components/responses/InboxMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [messages]
+      operationId: unblockSender
+      summary: Undo the block made from this message
+      responses:
+        '200': { $ref: '#/components/responses/InboxMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/messages/{id}/report:
+    parameters:
+      - { $ref: '#/components/parameters/MessageId' }
+    post:
+      tags: [messages]
+      operationId: reportMessage
+      summary: Report a message. It leaves the public page at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/InboxMessage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /me/messages/{id}/audio:
+    parameters:
+      - { $ref: '#/components/parameters/MessageId' }
+    post:
+      tags: [messages]
+      operationId: getQuestionAudio
+      summary: Get the spoken question, creating it on first use
+      description: |
+        Can take a few seconds the first time. Call it for the next question while one is playing.
+
+        | Code | Do |
+        | --- | --- |
+        | `503 tts_unavailable` | Not configured, or this month's free quota is used up. Use the device voice. |
+        | `429 tts_daily_limit` | This account's daily limit. Use the device voice. |
+        | `502 tts_failed` | Temporary. Show "Thử lại" and offer the device voice. |
+
+        The MP3 is served from another host. Set `crossOrigin="anonymous"` on the audio element to read the
+        sound wave.
+      responses:
+        '200':
+          description: A link that works for a few minutes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Audio' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502':
+          description: '`tts_failed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: '`tts_unavailable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /profiles/{slug}:
+    parameters:
+      - { $ref: '#/components/parameters/Slug' }
+    get:
+      tags: [public]
+      operationId: getProfile
+      summary: The public profile. The Worker also uses it for link previews.
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicProfile' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /profiles/{slug}/messages:
+    parameters:
+      - { $ref: '#/components/parameters/Slug' }
+    get:
+      tags: [public]
+      operationId: listPublicMessages
+      summary: Messages the owner chose to show, newest first
+      description: Empty when the switch for that kind is off.
+      parameters:
+        - { name: kind, in: query, required: true, schema: { $ref: '#/components/schemas/MessageKind' } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicMessagePage' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      tags: [public]
+      operationId: sendMessage
+      summary: Send a wish or a question. No account needed.
+      description: |
+        Always arrives private. With `anonymous: true`, leave `sender_name` out; if it is sent anyway it is
+        thrown away and never stored. A blocked sender gets `403 sender_blocked`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageRequest' }
+      responses:
+        '204': { description: Delivered. Sets `dear_sender`. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  parameters:
+    MessageId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, maxLength: 64, example: minh-anh-7k2f }
+    Cursor:
+      name: cursor
+      in: query
+      description: '`next_cursor` of the previous page. If it is no longer valid: `422 invalid_cursor`, start over.'
+      schema: { type: string, maxLength: 64 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    InboxMessage:
+      description: The message after the change
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/InboxMessage' }
+    Unauthorized:
+      description: '`unauthenticated`, `invalid_credentials` or `invalid_recovery`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: '`origin_not_allowed`, `captcha_failed`, `sender_blocked` or `reauth_required`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: '`not_found`. Also returned for a message that belongs to someone else.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: '`message_reported`, `not_a_question` or `sender_unknown`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Invalid:
+      description: '`validation_failed` with `error.fields`, or `invalid_cursor`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: '`rate_limited` or `tts_daily_limit`'
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - validation_failed
+        - invalid_cursor
+        - bad_request
+        - unauthenticated
+        - invalid_credentials
+        - invalid_recovery
+        - origin_not_allowed
+        - captcha_failed
+        - sender_blocked
+        - reauth_required
+        - not_found
+        - username_taken
+        - message_reported
+        - not_a_question
+        - sender_unknown
+        - rate_limited
+        - tts_daily_limit
+        - tts_failed
+        - tts_unavailable
+        - internal
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message: { type: string }
+            fields:
+              type: object
+              description: Field name to Vietnamese message, for `validation_failed`
+              additionalProperties: { type: string }
+            retry_after:
+              type: integer
+              description: Seconds, for 429
+
+    Config:
+      type: object
+      required: [turnstile_site_key, google_enabled, tts_enabled]
+      properties:
+        turnstile_site_key:
+          type: string
+          description: Empty only in development, where captcha is off and any token is accepted.
+        google_enabled: { type: boolean, description: Hide the Google button when false. }
+        tts_enabled: { type: boolean, description: Use the device voice straight away when false. }
+
+    Username:
+      type: string
+      minLength: 3
+      maxLength: 49
+      pattern: '^[a-z0-9._]{3,49}$'
+      example: minhanh
+    Password:
+      type: string
+      format: password
+      minLength: 8
+      maxLength: 128
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 24
+      example: Minh Anh
+    AvatarColor:
+      type: string
+      description: 'gold #F7C64F "Vàng kim", rose #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"'
+      enum: [gold, rose, jade, red]
+    MessageKind:
+      type: string
+      enum: [wish, question]
+
+    UsernameAvailability:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+        suggestion: { type: string, example: linh2027 }
+
+    RegisterRequest:
+      type: object
+      required: [username, password, display_name, captcha_token]
+      properties:
+        username: { $ref: '#/components/schemas/Username' }
+        password: { $ref: '#/components/schemas/Password' }
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        captcha_token: { type: string, maxLength: 2048 }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 49 }
+        password: { type: string, format: password, maxLength: 128 }
+    ResetRequest:
+      type: object
+      required: [username, recovery_code, new_password, captcha_token]
+      properties:
+        username: { type: string, maxLength: 49 }
+        recovery_code:
+          type: string
+          maxLength: 32
+          description: Case, dashes and spaces do not matter.
+          example: 7K4M-92QX-HT6P
+        new_password: { $ref: '#/components/schemas/Password' }
+        captcha_token: { type: string, maxLength: 2048 }
+    DeleteAccountRequest:
+      type: object
+      properties:
+        password: { type: string, format: password, maxLength: 128 }
+
+    Me:
+      type: object
+      required: [login, profile]
+      properties:
+        login:
+          type: string
+          enum: [username, google]
+        username:
+          type: string
+          description: Only for a username account
+        profile: { $ref: '#/components/schemas/Profile' }
+    AccountWithRecoveryCode:
+      type: object
+      required: [me, recovery_code]
+      properties:
+        me: { $ref: '#/components/schemas/Me' }
+        recovery_code: { type: string, example: 7K4M-92QX-HT6P }
+
+    Profile:
+      type: object
+      required: [slug, url, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded]
+      properties:
+        slug: { type: string, example: minh-anh-7k2f }
+        url:
+          type: string
+          description: Full link to share
+          example: https://game.4tlab.com/dear2027/u/minh-anh-7k2f
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        greeting: { type: string, maxLength: 90, description: May be empty }
+        avatar_color: { $ref: '#/components/schemas/AvatarColor' }
+        wishes_public: { type: boolean }
+        questions_public: { type: boolean }
+        onboarded: { type: boolean, description: False until the wizard is finished }
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        greeting: { type: string, maxLength: 90 }
+        avatar_color: { $ref: '#/components/schemas/AvatarColor' }
+        wishes_public: { type: boolean }
+        questions_public: { type: boolean }
+        onboarded:
+          type: boolean
+          description: Only `true` has an effect; the wizard cannot be reopened.
+
+    PublicProfile:
+      type: object
+      required: [slug, display_name, greeting, avatar_color, wishes_public, questions_public]
+      properties:
+        slug: { type: string }
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        greeting: { type: string, maxLength: 90 }
+        avatar_color: { $ref: '#/components/schemas/AvatarColor' }
+        wishes_public: { type: boolean }
+        questions_public: { type: boolean }
+
+    InboxMessage:
+      type: object
+      required: [id, kind, body, anonymous, is_public, visible, reported, blocked, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/MessageKind' }
+        body: { type: string, maxLength: 280 }
+        anonymous: { type: boolean }
+        sender_name:
+          type: string
+          description: Missing when anonymous
+        is_public: { type: boolean, description: The owner's choice for this message }
+        visible:
+          type: boolean
+          description: 'Really on the public page now: `is_public`, the switch for this kind is on, and not reported.'
+        reported: { type: boolean }
+        blocked: { type: boolean, description: The sender was blocked from this message }
+        answer: { type: string, maxLength: 90, description: Missing until answered }
+        created_at: { type: string, format: date-time }
+    InboxPage:
+      type: object
+      required: [items, counts]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/InboxMessage' }
+        next_cursor: { type: string, description: Missing on the last page }
+        counts:
+          type: object
+          required: [wishes, questions]
+          properties:
+            wishes: { type: integer }
+            questions: { type: integer }
+    PublicMessage:
+      type: object
+      required: [id, kind, body, anonymous]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/MessageKind' }
+        body: { type: string }
+        anonymous: { type: boolean }
+        sender_name: { type: string }
+        answer: { type: string }
+    PublicMessagePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PublicMessage' }
+        next_cursor: { type: string }
+
+    MessageUpdate:
+      type: object
+      required: [is_public]
+      properties:
+        is_public: { type: boolean }
+    AnswerRequest:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string, minLength: 1, maxLength: 90 }
+    ReportRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [harassment, threat, sexual, spam, other]
+        note: { type: string, maxLength: 280 }
+    SendMessageRequest:
+      type: object
+      required: [kind, body, anonymous, captcha_token]
+      properties:
+        kind: { $ref: '#/components/schemas/MessageKind' }
+        body: { type: string, minLength: 1, maxLength: 280 }
+        anonymous: { type: boolean }
+        sender_name:
+          type: string
+          maxLength: 24
+          description: Required when `anonymous` is false
+        captcha_token: { type: string, maxLength: 2048 }
+    Audio:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: { type: string, format: uri }
+        expires_at: { type: string, format: date-time }
