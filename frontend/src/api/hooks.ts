@@ -1,0 +1,85 @@
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { api, ApiError } from './client'
+import type { InboxMessage, InboxPage, Me, MessageKind, Profile } from './types'
+
+/** `null` là chưa đăng nhập. */
+export const useMe = () =>
+  useQuery<Me | null>({
+    queryKey: ['me'],
+    queryFn: () =>
+      api.me().catch((e) => {
+        if (e instanceof ApiError && e.code === 'unauthenticated') return null
+        throw e
+      }),
+    staleTime: 60_000,
+  })
+
+export const useConfig = () => useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
+
+export const useInbox = (kind: MessageKind) =>
+  useInfiniteQuery({
+    queryKey: ['inbox', kind],
+    queryFn: ({ pageParam }) => api.inbox(kind, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next_cursor,
+  })
+
+export function useCache() {
+  const qc = useQueryClient()
+  const edit = (kind: MessageKind, fn: (items: InboxMessage[]) => InboxMessage[], removed = 0) =>
+    qc.setQueryData<InfiniteData<InboxPage, string | undefined>>(['inbox', kind], (old) =>
+      old && {
+        ...old,
+        pages: old.pages.map((p) => ({
+          ...p,
+          items: fn(p.items),
+          counts: {
+            wishes: p.counts.wishes - (kind === 'wish' ? removed : 0),
+            questions: p.counts.questions - (kind === 'question' ? removed : 0),
+          },
+        })),
+      },
+    )
+  return {
+    signIn(me: Me) {
+      qc.removeQueries({ queryKey: ['inbox'] })
+      qc.removeQueries({ queryKey: ['questions'] })
+      qc.setQueryData(['me'], me)
+    },
+    signOut() {
+      qc.removeQueries({ queryKey: ['inbox'] })
+      qc.removeQueries({ queryKey: ['questions'] })
+      qc.setQueryData(['me'], null)
+    },
+    setProfile(profile: Profile) {
+      qc.setQueryData<Me | null>(['me'], (me) => me && { ...me, profile })
+      // `visible` của từng tin phụ thuộc công tắc công khai.
+      void qc.invalidateQueries({ queryKey: ['inbox'] })
+    },
+    putMessage(m: InboxMessage) {
+      edit(m.kind, (items) => items.map((x) => (x.id === m.id ? m : x)))
+      qc.removeQueries({ queryKey: ['questions'] })
+    },
+    dropMessage(m: InboxMessage) {
+      edit(m.kind, (items) => items.filter((x) => x.id !== m.id), 1)
+      qc.removeQueries({ queryKey: ['questions'] })
+      void qc.invalidateQueries({ queryKey: ['inbox'] })
+    },
+  }
+}
+
+/** Mọi câu hỏi trong hộp thư, cho chế độ nghe. */
+export const useAllQuestions = () =>
+  useQuery({
+    queryKey: ['questions'],
+    queryFn: async () => {
+      const all: InboxMessage[] = []
+      let cursor: string | undefined
+      do {
+        const page: InboxPage = await api.inbox('question', cursor, 50)
+        all.push(...page.items)
+        cursor = page.next_cursor
+      } while (cursor)
+      return all
+    },
+  })

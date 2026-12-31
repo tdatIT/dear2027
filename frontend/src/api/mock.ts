@@ -1,0 +1,93 @@
+// Backend giả trong bộ nhớ, chỉ dùng cho "npm run dev:mock". Không nằm trong bản build thật.
+import type { ErrorCode, InboxMessage, Me } from './types'
+
+const qs = new URLSearchParams(location.search)
+const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString()
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+const msg = (n: number, kind: 'wish' | 'question', body: string, sender: string | null, is_public: boolean, answer?: string): InboxMessage => ({
+  id: id(n), kind, body, anonymous: !sender, ...(sender ? { sender_name: sender } : {}),
+  is_public, visible: is_public && kind === 'wish', reported: false, blocked: false, ...(answer ? { answer } : {}), created_at: day(n),
+})
+
+let signedIn = qs.get('khach') === null && !/\/(dang-ky|dang-nhap)/.test(location.pathname) || qs.has('google')
+const me: Me = {
+  login: qs.has('google') ? 'google' : 'username',
+  username: 'minhanh',
+  profile: {
+    slug: 'minh-anh-7k2f', url: 'https://game.4tlab.com/dear2027/u/minh-anh-7k2f', display_name: 'Minh Anh',
+    greeting: 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!', avatar_color: 'gold',
+    wishes_public: true, questions_public: false, onboarded: !qs.has('google'),
+  },
+}
+let messages: InboxMessage[] = qs.has('trong') ? [] : [
+  msg(1, 'wish', 'Chúc bạn một năm ngủ đủ giấc và cười nhiều hơn.', null, true),
+  msg(2, 'wish', 'Năm nay nhất định mình phải đi Đà Lạt cùng nhau!', 'Hà', true),
+  msg(3, 'wish', 'Mong em đủ can đảm làm điều em đã kể với anh.', 'Anh Tuấn', false),
+  msg(4, 'question', 'Điều gì ở 2026 bạn muốn để lại phía sau?', null, false),
+  msg(5, 'question', 'Năm 2027 bạn muốn học thêm điều gì nhất?', 'Linh', true, 'Học bơi, lần này thật đấy.'),
+]
+
+const json = (body: unknown, status = 200) => Response.json(body, { status })
+const fail = (status: number, code: ErrorCode, message: string) => json({ error: { code, message } }, status)
+const none = () => new Response(null, { status: 204 })
+
+export async function mockFetch(request: Request): Promise<Response> {
+  await new Promise((r) => setTimeout(r, 120))
+  const url = new URL(request.url)
+  const path = url.pathname.split('/api/v1')[1]
+  const key = `${request.method} ${path}`
+  const text = request.method === 'GET' ? '' : await request.text()
+  const body = text ? JSON.parse(text) : {}
+
+  if (key === 'GET /config') return json({ turnstile_site_key: '', google_enabled: true, tts_enabled: qs.has('tts') })
+  if (key === 'GET /auth/username-availability') {
+    const username = url.searchParams.get('username')
+    return json(username === 'linh' ? { available: false, suggestion: 'linh2027' } : { available: true })
+  }
+  if (key === 'POST /auth/register' || key === 'POST /auth/reset') {
+    signedIn = true
+    if (body.display_name) { me.profile.display_name = body.display_name; me.profile.onboarded = false }
+    return json({ me, recovery_code: '7K4M-92QX-HT6P' })
+  }
+  if (key === 'POST /auth/login') {
+    if (body.password === 'saisaisai') return fail(401, 'invalid_credentials', 'Username hoặc mật khẩu chưa đúng.')
+    signedIn = true
+    return json(me)
+  }
+  if (key === 'POST /auth/logout') { signedIn = false; return none() }
+  if (path === `/profiles/${me.profile.slug}`) return json(me.profile)
+  if (path === `/profiles/${me.profile.slug}/messages`) {
+    if (request.method === 'POST') return none()
+    const kind = url.searchParams.get('kind')
+    return json({ items: messages.filter((m) => m.kind === kind && m.visible) })
+  }
+  if (path.startsWith('/profiles/')) return fail(404, 'not_found', 'Không tìm thấy trang này.')
+
+  if (!signedIn) return fail(401, 'unauthenticated', 'Bạn cần đăng nhập.')
+  if (key === 'GET /me') return json(me)
+  if (key === 'DELETE /me') { signedIn = false; return none() }
+  if (key === 'PATCH /me/profile') { Object.assign(me.profile, body); return json(me.profile) }
+  if (key === 'GET /me/messages') {
+    const count = (k: string) => messages.filter((m) => m.kind === k).length
+    return json({
+      items: messages.filter((m) => m.kind === url.searchParams.get('kind')),
+      counts: { wishes: count('wish'), questions: count('question') },
+    })
+  }
+  const [, messageId, action] = path.match(/^\/me\/messages\/([^/]+)\/?(\w*)$/) ?? []
+  const m = messages.find((x) => x.id === messageId)
+  if (!m) return fail(404, 'not_found', 'Không tìm thấy tin này.')
+  if (action === 'audio') {
+    if (qs.get('tts') === 'cho') await new Promise(() => {})
+    return fail(502, 'tts_failed', 'Chưa tạo được giọng đọc.')
+  }
+  if (action === 'answer') m.answer = body.answer
+  else if (action === 'block') m.blocked = request.method === 'POST'
+  else if (action === 'report') Object.assign(m, { reported: true, is_public: false, visible: false })
+  else if (request.method === 'DELETE') { messages = messages.filter((x) => x !== m); return none() }
+  else {
+    m.is_public = body.is_public
+    m.visible = m.is_public && (m.kind === 'wish' ? me.profile.wishes_public : me.profile.questions_public)
+  }
+  return json(m)
+}

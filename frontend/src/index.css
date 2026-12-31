@@ -1,0 +1,388 @@
+@import './fonts/nunito.css';
+@import 'tailwindcss';
+
+/* Giá trị màu và cỡ chữ lấy từ hàm look() trong bộ màn hình thiết kế. */
+:root {
+  --ink: #ffffff;
+  --sf: #6a1822;
+  --sf-ink: #fff3e6;
+  --mute: #e8c4ba;
+  --acc: #f7c64f;
+  --line: rgba(255, 214, 140, 0.45);
+  --ans: #84303a;
+  --pri: #f7c64f;
+  --pri-ink: #3b0a0f;
+  --bar: #f7c64f;
+  --bar-ink: #3b0a0f;
+  --off: #8c5a5c;
+  --track: rgba(255, 255, 255, 0.22);
+  --knob: #3b0a0f;
+  --w1: #4e0d15;
+  --w2: #651019;
+  --w3: #7c141f;
+  --burst: #f7c64f;
+  --art-p: #f7c64f;
+  --art-c: #4a0c14;
+  --pair-h: #f7c64f;
+  --pair-g: #f0442e;
+  --pair-c: #390910;
+  --pub-bg: #f9db93;
+  --pub-ink: #8a0f16;
+  --priv-bg: #8a3f49;
+  --priv-ink: #ffe9df;
+  --glass: linear-gradient(150deg, rgba(56, 8, 14, 0.5), rgba(56, 8, 14, 0.34));
+  --glass-solid: #5a1019;
+  --glass-line: rgba(255, 255, 255, 0.4);
+  --glass-top: rgba(255, 255, 255, 0.6);
+  --cd-bg: rgba(84, 16, 25, 0.3);
+  --cd-scrim: rgba(35, 5, 10, 0.5);
+  --day: 0;
+
+  --pad: 24px 20px;
+  --h1: 33px;
+  --h2: 26px;
+  --body: 16px;
+  --just: space-between;
+  --top-w: 100%;
+  color-scheme: dark;
+}
+:root[data-theme='day'] {
+  --ink: #3b0a0f;
+  --sf: #ffffff;
+  --sf-ink: #3b0a0f;
+  --mute: #6b4a48;
+  --acc: #b5121b;
+  --line: rgba(181, 18, 27, 0.35);
+  --ans: #fff1d0;
+  --pri: #b5121b;
+  --pri-ink: #ffffff;
+  --bar: #3b0a0f;
+  --bar-ink: #ffffff;
+  --off: #9a8480;
+  --track: rgba(59, 10, 15, 0.16);
+  --knob: #ffffff;
+  --w1: #f9cfa2;
+  --w2: #ee8a6a;
+  --w3: #d9443a;
+  --burst: #b5121b;
+  --art-p: #c8141e;
+  --art-c: #fff3cf;
+  --pair-h: #d98a0b;
+  --pair-g: #c8141e;
+  --pair-c: #fff6d9;
+  --pub-bg: #ffe7b3;
+  --priv-bg: #f3ece8;
+  --priv-ink: #6b4a48;
+  --glass: linear-gradient(150deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
+  --glass-solid: #fff8ea;
+  --glass-line: rgba(255, 255, 255, 0.9);
+  --glass-top: rgba(255, 255, 255, 1);
+  --cd-bg: rgba(255, 253, 246, 0.34);
+  --cd-scrim: rgba(255, 248, 226, 0.5);
+  --day: 1;
+  color-scheme: light;
+}
+@media (min-width: 700px) {
+  :root {
+    --pad: 40px 48px 48px;
+    --h1: 46px;
+    --h2: 38px;
+    --body: 19px;
+    --just: center;
+    --top-w: 560px;
+  }
+}
+
+@layer base {
+  html {
+    background: #23050a;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: Nunito, system-ui, sans-serif;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  strong {
+    font-weight: 700;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: inherit;
+    opacity: 0.72;
+  }
+  :focus-visible {
+    outline: 3px solid var(--acc);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px) saturate(1.7);
+    backdrop-filter: blur(16px) saturate(1.7);
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      inset 0 1.5px 1px var(--glass-top),
+      inset 1px 0 1px rgba(255, 255, 255, 0.35),
+      inset 0 -10px 20px -12px rgba(255, 255, 255, 0.5),
+      0 20px 44px rgba(50, 8, 10, 0.26);
+  }
+  .panel {
+    border-radius: 34px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .screen {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: var(--just);
+    gap: 28px;
+  }
+  .screen-list {
+    max-width: 724px;
+    justify-content: flex-start;
+  }
+  .h1 {
+    font-size: var(--h1);
+    line-height: 1.16;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .lead {
+    font-size: var(--body);
+    line-height: 1.5;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    width: 100%;
+    min-height: 56px;
+    border-radius: 999px;
+    padding: 0 18px;
+    font-size: 17px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--pri);
+    color: var(--pri-ink);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 10px 24px rgba(50, 8, 10, 0.22);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-bar {
+    background: var(--bar);
+    color: var(--bar-ink);
+  }
+  .btn-surface {
+    background: var(--sf);
+    color: var(--sf-ink);
+  }
+  .btn-text {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .btn-outline {
+    min-height: 50px;
+    padding: 0 16px;
+    border: 1px solid var(--acc);
+    border-radius: 999px;
+    background: var(--sf);
+    color: var(--acc);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 99px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .btn-google {
+    width: 100%;
+    height: 56px;
+    border: 1px solid #747775;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .label {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .field {
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--sf);
+    color: var(--sf-ink);
+    font-size: 18px;
+    font-weight: 500;
+  }
+  textarea.field {
+    padding: 14px 18px;
+    line-height: 1.45;
+    resize: none;
+    scrollbar-width: none;
+  }
+  .surface {
+    background: var(--sf);
+    color: var(--sf-ink);
+  }
+  .msg {
+    background: var(--sf);
+    color: var(--sf-ink);
+    border-radius: 24px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 8px 22px rgba(50, 8, 10, 0.1);
+  }
+  .round {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  /* Tranh co giãn theo chỗ trống giữa tiêu đề và thẻ, chật quá thì ẩn. */
+  .slot {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: -18px 0 -31px;
+    container-type: size;
+  }
+  .slot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @container (max-height: 64px) {
+    .slot svg {
+      display: none;
+    }
+  }
+  @media (min-width: 700px) {
+    .slot {
+      flex: none;
+      height: 290px;
+    }
+  }
+
+  /* Hộp thư và trang lời chúc: danh sách cuộn bên trong, nút dưới cùng luôn thấy. */
+  .fit {
+    height: 100dvh;
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-radius: 24px;
+  }
+  @media (max-height: 599px) {
+    .fit {
+      height: auto;
+    }
+    .scroll {
+      overflow: visible;
+    }
+  }
+}
+
+.mv {
+  animation-play-state: running;
+}
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-1.6deg) translateY(-3px);
+  }
+}
+@keyframes wave {
+  from {
+    transform: scaleY(0.18);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes ask {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Máy yếu, máy không hỗ trợ kính mờ, hoặc người dùng bật giảm trong suốt: dùng nền đặc. */
+.solid .glass {
+  background: var(--glass-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-solid);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  .mv {
+    animation: none !important;
+    transition: none !important;
+  }
+}

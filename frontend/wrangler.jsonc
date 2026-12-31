@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dear2027",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Chỉ nhận phần /dear2027 của game.4tlab.com, phần còn lại vẫn thuộc trang đang chạy ở đó.
+  "routes": [{ "pattern": "game.4tlab.com/dear2027*", "zone_name": "4tlab.com" }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "base_path": "/dear2027",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/dear2027", "/dear2027/api/*", "/dear2027/u/*"]
+  },
+  "vars": {
+    // Địa chỉ backend trên VPS. Secret PROXY_SECRET đặt bằng "npx wrangler secret put PROXY_SECRET".
+    "API_ORIGIN": "https://dear2027-api.4tlab.com"
+  }
+}

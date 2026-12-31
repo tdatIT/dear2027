@@ -1,0 +1,225 @@
+import { useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { api, ApiError, googleUrl } from '../api/client'
+import { useCache, useConfig, useMe } from '../api/hooks'
+import type { AvatarColor } from '../api/types'
+import { Art } from '../components/Art'
+import { useCaptcha } from '../components/Captcha'
+import { CopyLink } from '../components/CopyLink'
+import { Arrow } from '../components/icons'
+import { Recovery } from '../components/Recovery'
+import { Blank, Shell } from '../components/Shell'
+import { Alert, Avatar, ColorPicker, Divider, Field, GoogleButton, Heading, Notice, Panel, SwitchRow, UsernameField } from '../components/ui'
+import { IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
+
+type Step = 'username' | 'name' | 'password' | 'recovery' | 'greeting' | 'public' | 'share'
+const ORDER: Step[] = ['username', 'name', 'password', 'greeting', 'public']
+const GREETING = 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!'
+
+function PasswordStep({ onSubmit, busy, error }: { onSubmit: (password: string, token: string) => Promise<boolean>; busy: boolean; error: string }) {
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
+  const captcha = useCaptcha()
+  const ok = passwordOk(pw) && captcha.token !== '' && !busy
+  return (
+    <Panel onSubmit={async () => { if (ok && !(await onSubmit(pw, captcha.token))) captcha.reset() }}>
+      <label htmlFor="pw" className="label">Mật khẩu</label>
+      <div className="relative">
+        <input id="pw" type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={128} value={pw} onChange={(e) => setPw(e.target.value)} className="field pr-[76px]!" />
+        <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} className="absolute top-1.5 right-1.5 h-11 px-3.5 text-[15px] font-extrabold" style={{ color: 'var(--acc)' }}>{show ? 'Ẩn' : 'Hiện'}</button>
+      </div>
+      {pw !== '' && !passwordOk(pw) && <Alert>Mật khẩu cần ít nhất 8 ký tự.</Alert>}
+      {captcha.element}
+      <Alert>{error}</Alert>
+      <button type="submit" className="btn" disabled={!ok}>Tạo tài khoản<Arrow /></button>
+    </Panel>
+  )
+}
+
+export default function Register() {
+  const go = useNavigate()
+  const cache = useCache()
+  const [params] = useSearchParams()
+  const { data: config } = useConfig()
+  const { data: me, isPending } = useMe()
+  // Tài khoản đã tạo nhưng chưa xong wizard (Google, hoặc tải lại trang giữa chừng) tiếp tục từ bước tên.
+  const [resumed, setResumed] = useState(params.has('google'))
+  const [step, setStep] = useState<Step>(params.has('google') ? 'name' : 'username')
+  const [username, setUsername] = useState('')
+  const [typedName, setName] = useState<string | null>(null)
+  const [typedGreeting, setGreeting] = useState<string | null>(null)
+  const [pickedColor, setColor] = useState<AvatarColor | null>(null)
+  const [wishes, setWishes] = useState(true)
+  const [questions, setQuestions] = useState(false)
+  const [code, setCode] = useState('')
+  const [taken, setTaken] = useState<{ username: string; suggestion?: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const profile = me?.profile
+  const name = typedName ?? (resumed ? (profile?.display_name ?? '') : '')
+  const greeting = typedGreeting ?? (profile?.greeting || GREETING)
+  const color = pickedColor ?? profile?.avatar_color ?? 'gold'
+
+  if (isPending) return <Blank theme="night" />
+  if (step === 'username' && me) {
+    if (me.profile.onboarded) return <Navigate to="/hop-thu" replace />
+    setResumed(true)
+    setStep('name')
+  }
+  if (resumed && !me) return <Navigate to="/dang-nhap" replace />
+  if (resumed && step === 'name' && me?.profile.onboarded) return <Navigate to="/hop-thu" replace />
+
+  const attempt = async (work: () => Promise<void>): Promise<boolean> => {
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+      return true
+    } catch (e) {
+      setError(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'Có lỗi xảy ra. Bạn thử lại nhé.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+  const to = (s: Step) => { setError(''); setStep(s) }
+
+  const checkUsername = () => attempt(async () => {
+    const r = await api.checkUsername(username)
+    if (r.available) to('name')
+    else setTaken({ username, suggestion: r.suggestion })
+  })
+  const saveName = () => resumed
+    ? attempt(async () => { cache.setProfile(await api.updateProfile({ display_name: name.trim() })); to('greeting') })
+    : to('password')
+  const register = (password: string, captcha_token: string) => attempt(async () => {
+    try {
+      const r = await api.register({ username, password, display_name: name.trim(), captcha_token })
+      cache.signIn(r.me)
+      setCode(r.recovery_code)
+      to('recovery')
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'username_taken') {
+        setTaken({ username })
+        to('username')
+        return
+      }
+      throw e
+    }
+  })
+  const saveGreeting = () => attempt(async () => {
+    cache.setProfile(await api.updateProfile({ greeting: greeting.trim(), avatar_color: color }))
+    to('public')
+  })
+  const finish = () => attempt(async () => {
+    cache.setProfile(await api.updateProfile({ wishes_public: wishes, questions_public: questions, onboarded: true }))
+    to('share')
+  })
+
+  if (step === 'recovery') return <Recovery code={code} onDone={() => to('greeting')} />
+
+  const index = ORDER.indexOf(step)
+  const afterAccount = index >= 3 || step === 'share'
+  const at = resumed ? (index >= 3 ? index : 2) : index + 1
+  const back = {
+    username: () => go('/'),
+    name: resumed ? undefined : () => to('username'),
+    password: () => to('name'),
+    recovery: undefined,
+    greeting: () => to(code ? 'recovery' : 'name'),
+    public: () => to('greeting'),
+    share: undefined,
+  }[step]
+  const isTaken = taken?.username === username
+  const canGoogle = config?.google_enabled ?? false
+
+  return (
+    <Shell theme={afterAccount ? 'day' : 'night'} level={Math.min(index < 0 ? 2 : index + 1, 2) as 1 | 2} back={back} progress={index < 0 ? undefined : { at, of: resumed ? 4 : 5 }}>
+      {step === 'username' && (
+        <section className="screen">
+          <Heading title="Chọn username của bạn">Bạn dùng username để đăng nhập. Người có link của bạn không thấy username.</Heading>
+          <Art kind="horse" />
+          <Panel gap={14} onSubmit={() => usernameOk(username) && !isTaken && !busy && checkUsername()}>
+            {canGoogle && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
+            {canGoogle && <Divider />}
+            <UsernameField id="user" value={username} onText={setUsername} />
+            {username !== '' && !usernameOk(username) && <Alert>Username dài 3 đến 49 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới.</Alert>}
+            {isTaken && (
+              <Alert>
+                Username này đã có người dùng.{' '}
+                {taken.suggestion && <>Bạn thử <button type="button" className="font-extrabold underline underline-offset-3" onClick={() => setUsername(taken.suggestion!)}>{taken.suggestion}</button> nhé.</>}
+              </Alert>
+            )}
+            <Alert>{error}</Alert>
+            <button type="submit" className="btn" disabled={!usernameOk(username) || isTaken || busy}>Tiếp tục<Arrow /></button>
+          </Panel>
+        </section>
+      )}
+      {step === 'name' && (
+        <section className="screen">
+          <Heading title="Mọi người gọi bạn là gì?">Tên này hiện trên trang nhận lời chúc của bạn.</Heading>
+          <Art kind="horse" />
+          <Panel onSubmit={() => name.trim() && !busy && saveName()}>
+            <Field id="name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+            {typedName !== null && !name.trim() && <Alert>Bạn nhập tên để tiếp tục nhé.</Alert>}
+            <Alert>{error}</Alert>
+            <button type="submit" className="btn" disabled={!name.trim() || busy}>Tiếp tục<Arrow /></button>
+          </Panel>
+        </section>
+      )}
+      {step === 'password' && (
+        <section className="screen">
+          <Heading title="Đặt mật khẩu, rồi sang năm mới">Bước cuối để tạo tài khoản.</Heading>
+          <Art kind="horse" />
+          <PasswordStep onSubmit={register} busy={busy} error={error} />
+        </section>
+      )}
+      {step === 'greeting' && (
+        <section className="screen">
+          <Heading title={<>Chào 2027, {name.trim()}!</>}>Viết một lời mở đầu để bạn bè biết nên gửi gì.</Heading>
+          <Art kind="goat" />
+          <Panel onSubmit={() => !busy && saveGreeting()}>
+            <div className="flex items-center gap-4">
+              <Avatar name={name} color={color} />
+              <ColorPicker value={color} onChange={setColor} />
+            </div>
+            <label htmlFor="greet" className="label">Lời mở đầu</label>
+            <textarea id="greet" maxLength={90} value={greeting} onChange={(e) => setGreeting(e.target.value)} className="field h-[114px]!" />
+            <Alert>{error}</Alert>
+            <button type="submit" className="btn" disabled={busy}>Tiếp tục<Arrow /></button>
+          </Panel>
+        </section>
+      )}
+      {step === 'public' && (
+        <section className="screen">
+          <Heading title="Ai được xem những gì bạn nhận?">Tắt thì chỉ mình bạn đọc được. Bạn đổi lại lúc nào cũng được.</Heading>
+          <Art kind="goat" />
+          <Panel>
+            <SwitchRow title="Công khai lời chúc" note="Ai có link cũng xem được" on={wishes} onToggle={() => setWishes(!wishes)} />
+            <SwitchRow title="Công khai câu hỏi" note="Hiện kèm câu trả lời của bạn" on={questions} onToggle={() => setQuestions(!questions)} />
+            <Alert>{error}</Alert>
+            <button type="button" className="btn" disabled={busy} onClick={finish}>Tạo link của tôi<Arrow /></button>
+          </Panel>
+        </section>
+      )}
+      {step === 'share' && profile && (
+        <section className="screen">
+          <Heading title="Link của bạn đã sẵn sàng">Gửi cho bạn bè, dán lên bio hoặc story.</Heading>
+          <Art kind="goat" />
+          <Panel>
+            <div className="surface flex flex-col gap-3.5 rounded-3xl p-[18px]">
+              <div className="flex items-center gap-4">
+                <Avatar name={profile.display_name} color={profile.avatar_color} />
+                <strong className="text-[19px] wrap-anywhere">{profile.display_name}</strong>
+              </div>
+              <span className="text-[15px] font-bold wrap-anywhere" style={{ color: 'var(--acc)' }}>{showUrl(profile.url)}</span>
+            </div>
+            <CopyLink url={profile.url} />
+            <button type="button" className="btn-text" onClick={() => go('/hop-thu', { replace: true })}>Mở hộp thư</button>
+          </Panel>
+        </section>
+      )}
+    </Shell>
+  )
+}

@@ -1,0 +1,41 @@
+import { useNavigate } from 'react-router'
+import { Shell } from '../components/Shell'
+import { Heading } from '../components/ui'
+
+const PARTS: [string, string[]][] = [
+  ['Tin ẩn danh', [
+    'Khi bạn gửi ẩn danh, chủ hộp thư không thấy tên bạn, và hệ thống không lưu tên kể cả khi bạn đã gõ rồi đổi ý.',
+    'Để chống quấy rối, hệ thống giữ một mã kỹ thuật tạo từ cookie và địa chỉ mạng đã băm. Mã này bị xóa sau 30 ngày. Chủ hộp thư không bao giờ thấy mã này.',
+  ]],
+  ['Tin nào được công khai', [
+    'Mọi tin mới đều là riêng tư. Một tin chỉ hiện công khai khi chủ hộp thư bật công khai cho loại tin đó và tự cho hiện tin đó.',
+  ]],
+  ['Đọc câu hỏi thành tiếng', [
+    'Chủ hộp thư có thể nghe câu hỏi. Khi đó, nội dung câu hỏi có thể được gửi tới một dịch vụ giọng nói bên ngoài, có thể nằm ngoài Việt Nam. Tên người gửi và tên chủ hộp thư không được gửi kèm.',
+    'File giọng đọc bị xóa khi xóa tin, hoặc khi không ai nghe lại trong 30 ngày.',
+  ]],
+  ['Tài khoản', [
+    'Với username, hệ thống lưu username, tên hiển thị, và mật khẩu cùng mã khôi phục đã băm. Với Google, hệ thống chỉ nhận tên và mã tài khoản, không đọc Gmail hay Drive.',
+    'Bạn xóa tài khoản lúc nào cũng được trong Cài đặt. Hộp thư và mọi tin trong đó sẽ bị xóa theo.',
+  ]],
+  ['Trên máy của bạn', [
+    'Trang dùng cookie để giữ đăng nhập và chống lạm dụng, và nhớ theme bạn chọn. Cloudflare Turnstile kiểm tra bạn không phải robot. Ảnh chia sẻ được vẽ ngay trên máy của bạn.',
+  ]],
+]
+
+export default function Privacy() {
+  const go = useNavigate()
+  return (
+    <Shell theme="day" level={2} back={() => (history.length > 1 ? go(-1) : go('/'))}>
+      <article className="screen justify-start!">
+        <Heading title="Quyền riêng tư" />
+        {PARTS.map(([title, body]) => (
+          <section key={title} className="msg">
+            <h2 className="text-lg font-extrabold">{title}</h2>
+            {body.map((p) => <p key={p} className="text-base leading-normal">{p}</p>)}
+          </section>
+        ))}
+      </article>
+    </Shell>
+  )
+}

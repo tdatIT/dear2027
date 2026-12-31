@@ -1,0 +1,18 @@
+import type { components } from './schema'
+
+type S = components['schemas']
+export type ApiErrorBody = S['Error']['error']
+export type ErrorCode = S['ErrorCode']
+export type Config = S['Config']
+export type Me = S['Me']
+export type Profile = S['Profile']
+export type ProfileUpdate = S['ProfileUpdate']
+export type PublicProfile = S['PublicProfile']
+export type InboxMessage = S['InboxMessage']
+export type InboxPage = S['InboxPage']
+export type PublicMessage = S['PublicMessage']
+export type PublicMessagePage = S['PublicMessagePage']
+export type MessageKind = S['MessageKind']
+export type AvatarColor = S['AvatarColor']
+export type Audio = S['Audio']
+export type ReportReason = S['ReportRequest']['reason']

@@ -1,0 +1,42 @@
+# Dear2027 frontend
+
+React, TypeScript, Vite và Tailwind CSS. Chạy tại `game.4tlab.com/dear2027` dưới dạng một Cloudflare Worker kèm file tĩnh. Worker chuyển các lượt gọi `/dear2027/api/*` tới backend trên VPS.
+
+## Chạy trên máy
+
+Cần Node 22.18 trở lên.
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/dear2027/ , gọi backend ở http://localhost:8080
+npm run dev:mock   # không cần backend, dùng dữ liệu giả
+```
+
+Dữ liệu giả nhận thêm tham số trên URL: `?khach` (chưa đăng nhập), `?google` (tài khoản Google mới), `?trong` (hộp thư trống), `?tts` (giọng đọc bị lỗi), `?tts=cho` (giọng đọc đang chuẩn bị).
+
+Đổi địa chỉ backend khi dev bằng biến môi trường `API_PROXY`.
+
+## Kiểm tra
+
+```sh
+npm run build
+npm test
+npm run lint
+```
+
+Muốn thử đúng như khi lên Cloudflare: chép `.dev.vars.example` thành `.dev.vars`, chạy `npm run build` rồi `npm run preview:worker`.
+
+Khi `../openapi.yaml` đổi, chạy `npm run gen:api`. Ảnh xem trước link vẽ lại bằng `node scripts/og.mjs`.
+
+## Deploy
+
+1. Đặt địa chỉ backend vào `API_ORIGIN` trong `wrangler.jsonc`. Địa chỉ này phải là một subdomain khác `game.4tlab.com`, có HTTPS.
+2. `npx wrangler login`
+3. `npm run deploy`
+4. `npx wrangler secret put PROXY_SECRET`, nhập đúng giá trị `PROXY_SECRET` của backend. Không ghi giá trị này vào file trong repo.
+
+`game.4tlab.com` đang thuộc một project Pages khác. Route `game.4tlab.com/dear2027*` chỉ lấy phần `/dear2027`. Sau lần deploy đầu, mở thử cả `game.4tlab.com/` và `game.4tlab.com/dear2027/` để chắc cả hai đều chạy.
+
+Lượt mở file tĩnh không tính phí. Lượt gọi API và lượt mở link `/u/...` đi qua Worker, nên tính vào hạn mức 100.000 lượt mỗi ngày của gói Free.
+
+Site key Turnstile, đăng nhập Google và giọng đọc được bật ở backend. Frontend đọc các lựa chọn này từ `GET /config`, không cần build lại.
