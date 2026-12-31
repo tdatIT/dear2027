@@ -7,6 +7,7 @@ import type { Me } from './api/types'
 import { Blank, Shell } from './components/Shell'
 import { Heading, Panel } from './components/ui'
 import Landing from './pages/Landing'
+import NotFound from './pages/NotFound'
 import Sender from './pages/Sender'
 import { ThemeProvider } from './theme'
 
@@ -18,7 +19,6 @@ const Listen = lazy(() => import('./pages/Listen'))
 const ShareImage = lazy(() => import('./pages/ShareImage'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Privacy = lazy(() => import('./pages/Privacy'))
-const NotFound = lazy(() => import('./pages/NotFound'))
 
 const client = new QueryClient({
   defaultOptions: {
