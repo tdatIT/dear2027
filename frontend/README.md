@@ -1,6 +1,6 @@
 # Dear2027 frontend
 
-React, TypeScript, Vite và Tailwind CSS. Chạy tại `game.4tlab.com/dear2027` dưới dạng một Cloudflare Worker kèm file tĩnh. Worker chuyển các lượt gọi `/dear2027/api/*` tới backend trên VPS.
+React, TypeScript, Vite và Tailwind CSS. Chạy tại `web.4tlab.com/dear2027` dưới dạng một Cloudflare Worker kèm file tĩnh. Worker chuyển các lượt gọi `/dear2027/api/*` tới backend trên VPS.
 
 ## Chạy trên máy
 
@@ -30,14 +30,14 @@ Khi `../openapi.yaml` đổi, chạy `npm run gen:api`. Ảnh xem trước link 
 
 ## Deploy
 
-1. Đặt địa chỉ backend vào `API_ORIGIN` trong `wrangler.jsonc`. Địa chỉ này phải là một subdomain khác `game.4tlab.com`, có HTTPS.
+1. Đặt địa chỉ backend vào `API_ORIGIN` trong `wrangler.jsonc`. Địa chỉ này phải là một subdomain khác `web.4tlab.com`, có HTTPS.
 2. `npx wrangler login`
 3. `npm run deploy`
 4. `npx wrangler secret put PROXY_SECRET`, nhập đúng giá trị `PROXY_SECRET` của backend. Không ghi giá trị này vào file trong repo.
 
-`game.4tlab.com` đang thuộc một project Pages khác. Route `game.4tlab.com/dear2027*` chỉ lấy phần `/dear2027`. Sau lần deploy đầu, mở thử cả `game.4tlab.com/` và `game.4tlab.com/dear2027/` để chắc cả hai đều chạy.
+Route `game.4tlab.com/dear2027*` là địa chỉ cũ, Worker chỉ dùng để chuyển sang `web.4tlab.com`. Phần còn lại của `game.4tlab.com` thuộc project Pages loto. Sau khi deploy, mở thử `web.4tlab.com/dear2027/`, `game.4tlab.com/dear2027/` và `game.4tlab.com/loto-online`.
 
-Lượt mở file tĩnh không tính phí. Lượt gọi API và lượt mở link `/u/...` đi qua Worker, nên tính vào hạn mức 100.000 lượt mỗi ngày của gói Free.
+Lượt tải file tĩnh không tính phí. Lượt mở trang và lượt gọi API đi qua Worker, nên tính vào hạn mức 100.000 lượt mỗi ngày của gói Free.
 
 Site key Turnstile, đăng nhập Google và giọng đọc được bật ở backend. Frontend đọc các lựa chọn này từ `GET /config`, không cần build lại.
 

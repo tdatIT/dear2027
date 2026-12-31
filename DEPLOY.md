@@ -1,19 +1,21 @@
 # Đưa Dear2027 lên mạng
 
 ```
-Trình duyệt -> game.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
+Trình duyệt -> web.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
                                              | /dear2027/api/*
                                              v
                          dear2027-api.4tlab.com -> VPS DigitalOcean: Caddy -> Go -> Postgres
 ```
 
-`game.4tlab.com` đang là tên miền riêng của project Pages loto. Worker chỉ nhận phần `/dear2027*`, phần còn lại giữ nguyên. Đừng đổi bản ghi DNS `game`.
+`web.4tlab.com` là bản ghi `AAAA` trỏ tới `100::`, bật Proxied: địa chỉ giữ chỗ, vì Worker trả lời thay. Worker chỉ nhận phần `/dear2027*`.
+
+Địa chỉ cũ là `game.4tlab.com/dear2027`. Worker vẫn nhận route đó để chuyển các link đã chia sẻ sang địa chỉ mới. Phần còn lại của `game.4tlab.com` thuộc project Pages loto, nên đừng đổi bản ghi DNS `game`.
 
 ## Cần chuẩn bị
 
 | Thứ | Bắt buộc? | Lấy ở đâu |
 | --- | --- | --- |
-| Turnstile site key và secret | Có, thiếu thì backend không khởi động | Cloudflare > Turnstile, thêm hostname `game.4tlab.com` |
+| Turnstile site key và secret | Có, thiếu thì backend không khởi động | Cloudflare > Turnstile, thêm hostname `web.4tlab.com` |
 | Google client ID và secret | Không, thiếu thì nút Google ẩn | Google Cloud > Google Auth Platform > Clients, loại Web application |
 | Khóa service account cho TTS | Không, thiếu thì dùng giọng của máy | Google Cloud, bật Cloud Text-to-Speech API |
 | R2: bucket ảnh đại diện, tên `dear2027` | Có, thiếu thì `wrangler deploy` báo lỗi | Cloudflare > R2, để riêng tư |
@@ -23,7 +25,7 @@ Trình duyệt -> game.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
 Với Google, điền đúng Authorized redirect URI này, và chuyển app sang trạng thái In production:
 
 ```
-https://game.4tlab.com/dear2027/api/v1/auth/google/callback
+https://web.4tlab.com/dear2027/api/v1/auth/google/callback
 ```
 
 ## Homelab (đang dùng)
@@ -97,9 +99,10 @@ Làm theo mục Deploy trong [`frontend/README.md`](frontend/README.md). `PROXY_
 
 | Mở | Phải thấy |
 | --- | --- |
-| `https://game.4tlab.com/` | Trang loto như cũ |
-| `https://game.4tlab.com/dear2027/` | Màn chào mừng |
-| `https://game.4tlab.com/dear2027/api/v1/config` | JSON có `turnstile_site_key` của bạn |
+| `https://game.4tlab.com/loto-online` | Trang loto như cũ |
+| `https://game.4tlab.com/dear2027/` | Tự chuyển sang `web.4tlab.com/dear2027/` |
+| `https://web.4tlab.com/dear2027/` | Màn chào mừng |
+| `https://web.4tlab.com/dear2027/api/v1/config` | JSON có `turnstile_site_key` của bạn |
 | `https://dear2027-api.4tlab.com/dear2027/api/v1/config` | `forbidden` |
 
 Sau đó đăng ký thử, gửi một tin từ điện thoại khác, rồi xóa tài khoản thử.
@@ -109,7 +112,7 @@ Sau đó đăng ký thử, gửi một tin từ điện thoại khác, rồi xó
 Tạo bucket R2 riêng tư, token chỉ có quyền Object Read & Write trên bucket đó, rồi điền các biến `TTS_*` và `R2_*`. Bucket cần CORS để trang vẽ được sóng âm:
 
 ```json
-[{ "AllowedOrigins": ["https://game.4tlab.com"], "AllowedMethods": ["GET"], "AllowedHeaders": ["range"], "MaxAgeSeconds": 3600 }]
+[{ "AllowedOrigins": ["https://web.4tlab.com"], "AllowedMethods": ["GET"], "AllowedHeaders": ["range"], "MaxAgeSeconds": 3600 }]
 ```
 
 Backend ngừng gọi Google khi hết `TTS_MONTHLY_CHARS` (mặc định 900.000, dưới mức miễn phí 1 triệu). Nên đặt thêm cảnh báo ngân sách trong Google Cloud.
@@ -157,11 +160,10 @@ docker compose exec api /dear2027 reports remove 12           # xóa tin
 docker compose exec api /dear2027 admin password              # tạo tài khoản admin hoặc đổi mật khẩu, rồi in ra
 ```
 
-Trang admin ở `https://game.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
+Trang admin ở `https://web.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
 
 ## Nên biết
 
-- **Hạn mức Worker:** mỗi lượt gọi API đi qua Worker, nên tính vào 100.000 lượt mỗi ngày của gói miễn phí.
-- **Chung tên miền với loto:** trình duyệt coi hai trang là một nguồn. Lỗi XSS ở trang loto có thể thao tác thay người đang đăng nhập Dear2027. `Path` của cookie không chặn được việc này; tách sang subdomain riêng mới chặn được.
+- **Hạn mức Worker:** mỗi lượt mở trang và lượt gọi API đi qua Worker, nên tính vào 100.000 lượt mỗi ngày của gói miễn phí.
 - **Chặn người gửi kéo dài tối đa 30 ngày,** vì mã kỹ thuật của người gửi bị xóa sau 30 ngày như thiết kế đã hứa.
 - **Giới hạn gửi tin:** mỗi mạng gửi được 30 tin mỗi giờ cho một hộp thư và 120 tin mỗi giờ tổng cộng. Một lớp học chung Wi-Fi có thể chạm mức này. Đổi số trong `backend/internal/message/message.go`.

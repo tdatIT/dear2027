@@ -15,7 +15,7 @@ type Config struct {
 	Production   bool
 	Addr         string
 	DatabaseURL  string
-	PublicOrigin string // scheme and host of the web app, for example https://game.4tlab.com
+	PublicOrigin string // scheme and host of the web app, for example https://web.4tlab.com
 	BasePath     string // where the web app lives on that host, for example /dear2027
 	AppSecret    string // key for hashes of sender ids and addresses
 	ProxySecret  string // shared with the Cloudflare Worker, which is the only allowed caller in production

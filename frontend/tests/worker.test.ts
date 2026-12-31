@@ -88,6 +88,23 @@ describe('ảnh đại diện', () => {
   })
 })
 
+describe('địa chỉ cũ', () => {
+  const old = (path: string) => worker.fetch(new Request(`https://game.4tlab.com${path}`), env)
+  it.each(['/dear2027', '/dear2027/', '/dear2027/u/minhanh?a=1'])('chuyển %s sang địa chỉ mới', async (path) => {
+    const r = await old(path)
+    expect([r.status, r.headers.get('Location')]).toEqual([302, `https://web.4tlab.com${path}`])
+  })
+  it('báo tab cũ tải lại, không gọi backend', async () => {
+    const f = backend(new Response('{}'))
+    expect((await old('/dear2027/api/v1/me')).status).toBe(410)
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('không đụng đường dẫn khác của trang loto', async () => {
+    backend(new Response('loto'))
+    expect(await (await old('/dear2027abc')).text()).toBe('loto')
+  })
+})
+
 describe('trang', () => {
   it('thêm dấu gạch chéo cho đường dẫn gốc', async () => {
     const r = await get('/dear2027?a=1')

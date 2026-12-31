@@ -12,7 +12,7 @@ import (
 // Store keeps pictures in the R2 bucket that is bound to the Cloudflare Worker. The Worker lets this
 // server write and delete with the proxy secret, so no R2 access key exists anywhere.
 type Store struct {
-	URL    string // for example https://game.4tlab.com/dear2027/avatar
+	URL    string // for example https://web.4tlab.com/dear2027/avatar
 	Secret string
 }
 

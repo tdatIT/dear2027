@@ -690,7 +690,7 @@ components:
     AvatarUrl:
       type: string
       description: Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
-      example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+      example: https://web.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
     MessageKind:
       type: string
       enum: [wish, question]
@@ -755,7 +755,7 @@ components:
         url:
           type: string
           description: Full link to share
-          example: https://game.4tlab.com/dear2027/u/minh-anh-7k2f
+          example: https://web.4tlab.com/dear2027/u/minh-anh-7k2f
         display_name: { $ref: '#/components/schemas/DisplayName' }
         greeting: { type: string, maxLength: 90, description: May be empty }
         avatar_color: { $ref: '#/components/schemas/AvatarColor' }

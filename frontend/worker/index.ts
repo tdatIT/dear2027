@@ -15,6 +15,9 @@ export interface Env {
 }
 
 const BASE = '/dear2027'
+/** Địa chỉ cũ. Link đã chia sẻ ở đó phải tiếp tục mở được. */
+const OLD_HOST = 'game.4tlab.com'
+const HOST = 'web.4tlab.com'
 const API = `${BASE}/api/`
 const AVATAR = `${BASE}/avatar/`
 const AVATAR_MAX = 2 * 1024 * 1024
@@ -47,6 +50,15 @@ async function proxyApi(request: Request, env: Env, url: URL): Promise<Response>
       { status: 502, headers: { 'Cache-Control': 'no-store' } },
     )
   }
+}
+
+/** Trang mở ở địa chỉ cũ thì chuyển sang địa chỉ mới. Tab còn mở từ trước thì được báo tải lại. */
+function moved(url: URL): Response {
+  if (!url.pathname.startsWith(API)) return Response.redirect(`https://${HOST}${url.pathname}${url.search}`, 302)
+  return Response.json(
+    { error: { code: 'moved', message: 'Dear2027 đã chuyển sang địa chỉ mới. Bạn tải lại trang nhé.' } },
+    { status: 410, headers: { 'Cache-Control': 'no-store' } },
+  )
 }
 
 async function sameSecret(given: string | null, secret?: string): Promise<boolean> {
@@ -142,6 +154,8 @@ async function profilePage(request: Request, env: Env, url: URL): Promise<Respon
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    const ours = url.pathname === BASE || url.pathname.startsWith(`${BASE}/`)
+    if (url.hostname === OLD_HOST && ours) return moved(url)
     if (url.pathname.startsWith(API)) return proxyApi(request, env, url)
     if (url.pathname.startsWith(AVATAR)) return avatar(request, env, url)
     if (url.pathname === BASE) return Response.redirect(`${url.origin}${BASE}/${url.search}`, 301)

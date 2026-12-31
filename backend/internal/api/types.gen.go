@@ -213,7 +213,7 @@ type AvatarColor string
 
 // AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
 //
-// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+// Example: https://web.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
 type AvatarUrl = string
 
 // Config defines model for Config.
@@ -350,7 +350,7 @@ type Profile struct {
 
 	// AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
 	//
-	// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+	// Example: https://web.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
 	AvatarUrl *AvatarUrl `json:"avatar_url,omitempty"`
 
 	// DisplayName Example: Minh Anh
@@ -370,7 +370,7 @@ type Profile struct {
 
 	// Url Full link to share
 	//
-	// Example: https://game.4tlab.com/dear2027/u/minh-anh-7k2f
+	// Example: https://web.4tlab.com/dear2027/u/minh-anh-7k2f
 	Url          string `json:"url"`
 	WishesPublic bool   `json:"wishes_public"`
 }
@@ -413,7 +413,7 @@ type PublicProfile struct {
 
 	// AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
 	//
-	// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+	// Example: https://web.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
 	AvatarUrl *AvatarUrl `json:"avatar_url,omitempty"`
 
 	// DisplayName Example: Minh Anh

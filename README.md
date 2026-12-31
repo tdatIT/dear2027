@@ -1,6 +1,6 @@
 # Dear2027
 
-Send New Year wishes and questions, signed or anonymous. Runs at `https://game.4tlab.com/dear2027`.
+Send New Year wishes and questions, signed or anonymous. Runs at `https://web.4tlab.com/dear2027`.
 
 | Path | What |
 | --- | --- |

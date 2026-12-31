@@ -506,7 +506,7 @@ export interface components {
         AvatarColor: "gold" | "coral" | "jade" | "red";
         /**
          * @description Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
-         * @example https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+         * @example https://web.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
          */
         AvatarUrl: string;
         /** @enum {string} */
@@ -556,7 +556,7 @@ export interface components {
             slug: string;
             /**
              * @description Full link to share
-             * @example https://game.4tlab.com/dear2027/u/minh-anh-7k2f
+             * @example https://web.4tlab.com/dear2027/u/minh-anh-7k2f
              */
             url: string;
             display_name: components["schemas"]["DisplayName"];

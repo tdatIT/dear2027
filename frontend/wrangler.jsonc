@@ -5,14 +5,18 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
-  // Chỉ nhận phần /dear2027 của game.4tlab.com, phần còn lại vẫn thuộc trang đang chạy ở đó.
-  "routes": [{ "pattern": "game.4tlab.com/dear2027*", "zone_name": "4tlab.com" }],
+  // game.4tlab.com là địa chỉ cũ: Worker chuyển sang web.4tlab.com. Phần còn lại của game.4tlab.com thuộc trang loto.
+  "routes": [
+    { "pattern": "web.4tlab.com/dear2027*", "zone_name": "4tlab.com" },
+    { "pattern": "game.4tlab.com/dear2027*", "zone_name": "4tlab.com" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "base_path": "/dear2027",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/dear2027", "/dear2027/api/*", "/dear2027/avatar/*", "/dear2027/u/*"]
+    // Mọi trang đi qua Worker để địa chỉ cũ chuyển hướng được. File tĩnh thì không, đỡ tốn hạn mức.
+    "run_worker_first": ["/dear2027*", "!/dear2027/assets/*", "!/dear2027/favicon.svg", "!/dear2027/og.png", "!/dear2027/theme.js"]
   },
   // Ảnh đại diện. Bucket để riêng tư: ảnh chỉ đi qua Worker, và chỉ backend được ghi.
   "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "dear2027" }],
