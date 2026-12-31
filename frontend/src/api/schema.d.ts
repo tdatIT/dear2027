@@ -52,7 +52,7 @@ export interface paths {
         put?: never;
         /**
          * Create a username account and sign in
-         * @description Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`. The username becomes the
+         * @description Called at step 2 of the wizard. Steps 3 and 4 are `PATCH /me/profile`. The username becomes the
          *     `slug` of the public link.
          */
         post: operations["register"];

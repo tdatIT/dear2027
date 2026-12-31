@@ -13,7 +13,8 @@ import { Alert, Avatar, Divider, Field, GoogleButton, Heading, Notice, Panel, Sw
 import { emailOk, IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
 
 type Step = 'username' | 'name' | 'password' | 'greeting' | 'public' | 'share'
-const ORDER: Step[] = ['username', 'name', 'password', 'greeting', 'public']
+// Bước tên riêng chỉ dành cho tài khoản đã tạo mà chưa xong wizard, nên nó thay chỗ bước mật khẩu.
+const AT: Record<Step, number> = { username: 1, name: 2, password: 2, greeting: 3, public: 4, share: 0 }
 const GREETING = 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!'
 
 function PasswordStep({ onSubmit, busy, error }: { onSubmit: (email: string, password: string, token: string) => Promise<boolean>; busy: boolean; error: string }) {
@@ -94,11 +95,12 @@ export default function Register() {
   const to = (s: Step) => { setError(''); setStep(s) }
 
   const checkUsername = () => attempt(async () => {
-    if ((await check.ask()).available) to('name')
+    if ((await check.ask()).available) to('password')
   })
-  const saveName = () => resumed
-    ? attempt(async () => { cache.setProfile(await api.updateProfile({ display_name: name.trim() })); to('greeting') })
-    : to('password')
+  const saveName = () => attempt(async () => {
+    cache.setProfile(await api.updateProfile({ display_name: name.trim() }))
+    to('greeting')
+  })
   const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
     try {
       const r = await api.register({ username, email, password, display_name: name.trim(), captcha_token })
@@ -123,28 +125,34 @@ export default function Register() {
     to('share')
   })
 
-  const index = ORDER.indexOf(step)
-  const afterAccount = index >= 3 || step === 'share'
-  const at = resumed ? (index >= 3 ? index : 2) : index + 1
+  const at = AT[step]
+  const afterAccount = at >= 3 || step === 'share'
   const back = {
     username: () => go('/'),
-    name: resumed ? undefined : () => to('username'),
-    password: () => to('name'),
+    name: undefined,
+    password: () => to('username'),
     greeting: resumed ? () => to('name') : undefined, // vừa tạo tài khoản xong thì không quay lại bước mật khẩu
     public: () => to('greeting'),
     share: undefined,
   }[step]
   const isTaken = username !== '' && (taken === username || check.result?.available === false)
+  const ready = usernameOk(username) && !isTaken && name.trim() !== '' && !busy
   const suggestion = check.result?.suggestion
   const canGoogle = config?.google_enabled ?? false
+  const nameField = (
+    <>
+      <Field id="name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+      {typedName !== null && !name.trim() && <Alert>Bạn nhập tên để tiếp tục nhé.</Alert>}
+    </>
+  )
 
   return (
-    <Shell theme={afterAccount ? 'day' : 'night'} level={Math.min(index < 0 ? 2 : index + 1, 2) as 1 | 2} back={back} progress={index < 0 ? undefined : { at, of: resumed ? 4 : 5 }}>
+    <Shell theme={afterAccount ? 'day' : 'night'} level={step === 'username' ? 1 : 2} back={back} progress={step === 'share' ? undefined : { at, of: 4 }}>
       {step === 'username' && (
         <section className="screen">
-          <Heading title="Chọn username của bạn">Bạn dùng username để đăng nhập, và link của bạn cũng mang tên này.</Heading>
+          <Heading title="Chọn username và tên">Username để đăng nhập và làm link của bạn. Tên hiện trên trang nhận lời chúc.</Heading>
           <Art kind="horse" />
-          <Panel gap={14} onSubmit={() => usernameOk(username) && !isTaken && !busy && checkUsername()}>
+          <Panel gap={14} onSubmit={() => ready && checkUsername()}>
             {canGoogle && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
             {canGoogle && <Divider />}
             <UsernameField id="user" value={username} onText={setUsername} />
@@ -157,8 +165,9 @@ export default function Register() {
                 {suggestion && <>Bạn thử <button type="button" className="font-extrabold underline underline-offset-3" onClick={() => setUsername(suggestion)}>{suggestion}</button> nhé.</>}
               </Alert>
             )}
+            {nameField}
             <Alert>{error}</Alert>
-            <button type="submit" className="btn" disabled={!usernameOk(username) || isTaken || busy}>Tiếp tục<Arrow /></button>
+            <button type="submit" className="btn" disabled={!ready}>Tiếp tục<Arrow /></button>
           </Panel>
         </section>
       )}
@@ -167,8 +176,7 @@ export default function Register() {
           <Heading title="Mọi người gọi bạn là gì?">Tên này hiện trên trang nhận lời chúc của bạn.</Heading>
           <Art kind="horse" />
           <Panel onSubmit={() => name.trim() && !busy && saveName()}>
-            <Field id="name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
-            {typedName !== null && !name.trim() && <Alert>Bạn nhập tên để tiếp tục nhé.</Alert>}
+            {nameField}
             <Alert>{error}</Alert>
             <button type="submit" className="btn" disabled={!name.trim() || busy}>Tiếp tục<Arrow /></button>
           </Panel>
