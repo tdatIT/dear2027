@@ -61,7 +61,7 @@ export default function App() {
               <Route path="/hop-thu/nghe" element={<Owner>{() => <Listen />}</Owner>} />
               <Route path="/hop-thu/anh/:id" element={<Owner>{(me) => <ShareImage me={me} />}</Owner>} />
               <Route path="/cai-dat" element={<Owner>{(me) => <Settings me={me} />}</Owner>} />
-              <Route path="/quan-tri" element={<Owner>{(me) => (me.is_admin ? <Admin /> : <NotFound />)}</Owner>} />
+              <Route path="/quan-tri" element={<Owner>{(me) => <Admin me={me} />}</Owner>} />
               <Route path="/rieng-tu" element={<Privacy />} />
               <Route path="/u/:slug/*" element={<Sender />} />
               <Route path="*" element={<NotFound />} />

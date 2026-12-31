@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { OpenReport } from '../api/types'
+import type { Me, OpenReport } from '../api/types'
 import { Shell } from '../components/Shell'
-import { Alert, Heading, Sheet } from '../components/ui'
+import { Alert, Heading, Panel, Sheet } from '../components/ui'
 import { REASONS } from '../lib/util'
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : 'Có lỗi xảy ra. Bạn thử lại nhé.')
@@ -55,7 +55,39 @@ function Report({ r, onDone }: { r: OpenReport; onDone: () => Promise<unknown> }
   )
 }
 
-export default function Admin() {
+/** Đang đăng nhập bằng tài khoản thường. Backend vẫn là nơi chặn, màn này chỉ giúp đổi tài khoản. */
+function SwitchAccount({ me }: { me: Me }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const change = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await api.logout()
+      location.replace(`${import.meta.env.BASE_URL}dang-nhap`)
+    } catch (e) {
+      setError(say(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <Shell theme="day" level={2}>
+      <section className="screen">
+        <Heading title="Trang này cần tài khoản admin">Bạn đang đăng nhập bằng tài khoản {me.username ?? me.profile.display_name}.</Heading>
+        <Panel>
+          <Alert>{error}</Alert>
+          <button type="button" className="btn" disabled={busy} onClick={change}>Đổi tài khoản</button>
+        </Panel>
+      </section>
+    </Shell>
+  )
+}
+
+export default function Admin({ me }: { me: Me }) {
+  return me.is_admin ? <Dashboard /> : <SwitchAccount me={me} />
+}
+
+function Dashboard() {
   const { data, error, isFetching, refetch } = useQuery({ queryKey: ['admin'], queryFn: api.adminOverview, refetchOnWindowFocus: true })
   const [failure, setFailure] = useState('')
   const logout = async () => {
