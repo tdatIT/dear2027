@@ -73,6 +73,9 @@ export const api = {
   report: (id: string, reason: 'harassment' | 'threat' | 'sexual' | 'spam' | 'other') =>
     run(client.POST('/me/messages/{id}/report', { params: { path: { id } }, body: { reason } })),
   audio: (id: string) => run(client.POST('/me/messages/{id}/audio', { params: { path: { id } } })),
+  adminOverview: () => run(client.GET('/admin/overview')),
+  dismissReport: (number: number) => run(client.POST('/admin/reports/{number}/dismiss', { params: { path: { number } } })),
+  removeReported: (number: number) => run(client.DELETE('/admin/reports/{number}/message', { params: { path: { number } } })),
   profile: (slug: string) => run(client.GET('/profiles/{slug}', { params: { path: { slug } } })),
   publicMessages: (slug: string, kind: 'wish' | 'question', cursor?: string) =>
     run(client.GET('/profiles/{slug}/messages', { params: { path: { slug }, query: { kind, cursor } } })),

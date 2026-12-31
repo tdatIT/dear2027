@@ -8,14 +8,7 @@ import { More, Play } from '../components/icons'
 import { Shell } from '../components/Shell'
 import { Alert, Avatar, Sheet } from '../components/ui'
 import { unlockAudio } from '../lib/reader'
-
-const REASONS: [ReportReason, string][] = [
-  ['harassment', 'Quấy rối, xúc phạm'],
-  ['threat', 'Đe dọa'],
-  ['sexual', 'Nội dung tình dục'],
-  ['spam', 'Quảng cáo, lừa đảo'],
-  ['other', 'Lý do khác'],
-]
+import { REASONS } from '../lib/util'
 
 function Actions({ m, onEdit, onClose }: { m: InboxMessage; onEdit: () => void; onClose: () => void }) {
   const cache = useCache()
@@ -51,7 +44,7 @@ function Actions({ m, onEdit, onClose }: { m: InboxMessage; onEdit: () => void; 
       {view === 'report' && (
         <>
           <p className="text-[15px] leading-normal">Tin bị báo cáo sẽ không hiện công khai nữa.</p>
-          {REASONS.map(([reason, label]) => (
+          {(Object.entries(REASONS) as [ReportReason, string][]).map(([reason, label]) => (
             <button key={reason} type="button" className={row} disabled={busy} onClick={() => run(async () => cache.putMessage(await api.report(m.id, reason)))}>{label}</button>
           ))}
         </>

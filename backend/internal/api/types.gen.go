@@ -136,17 +136,17 @@ func (e MessageKind) Valid() bool {
 	}
 }
 
-// Defines values for ReportRequestReason.
+// Defines values for ReportReason.
 const (
-	Harassment ReportRequestReason = "harassment"
-	Other      ReportRequestReason = "other"
-	Sexual     ReportRequestReason = "sexual"
-	Spam       ReportRequestReason = "spam"
-	Threat     ReportRequestReason = "threat"
+	Harassment ReportReason = "harassment"
+	Other      ReportReason = "other"
+	Sexual     ReportReason = "sexual"
+	Spam       ReportReason = "spam"
+	Threat     ReportReason = "threat"
 )
 
-// Valid indicates whether the value is a known member of the ReportRequestReason enum.
-func (e ReportRequestReason) Valid() bool {
+// Valid indicates whether the value is a known member of the ReportReason enum.
+func (e ReportReason) Valid() bool {
 	switch e {
 	case Harassment:
 		return true
@@ -179,6 +179,20 @@ func (e StartGoogleParamsIntent) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// AdminOverview defines model for AdminOverview.
+type AdminOverview struct {
+	Questions int64 `json:"questions"`
+
+	// Reports Oldest first
+	Reports []OpenReport `json:"reports"`
+
+	// Users Without the admin account
+	Users int64 `json:"users"`
+
+	// Wishes Messages of this kind in all inboxes
+	Wishes int64 `json:"wishes"`
 }
 
 // AnswerRequest defines model for AnswerRequest.
@@ -287,6 +301,8 @@ type LoginRequest struct {
 
 // Me defines model for Me.
 type Me struct {
+	// IsAdmin May open the admin page
+	IsAdmin bool    `json:"is_admin"`
 	Login   MeLogin `json:"login"`
 	Profile Profile `json:"profile"`
 
@@ -308,6 +324,20 @@ type MessageUpdate struct {
 // NewAccount defines model for NewAccount.
 type NewAccount struct {
 	Me Me `json:"me"`
+}
+
+// OpenReport defines model for OpenReport.
+type OpenReport struct {
+	Body string `json:"body"`
+
+	// Id The number that the `reports` command uses
+	Id   int64       `json:"id"`
+	Kind MessageKind `json:"kind"`
+
+	// Note From the person who reported it, may be empty
+	Note       string       `json:"note"`
+	Reason     ReportReason `json:"reason"`
+	ReportedAt time.Time    `json:"reported_at"`
 }
 
 // Password defines model for Password.
@@ -411,14 +441,14 @@ type RegisterRequest struct {
 	Username Username `json:"username"`
 }
 
+// ReportReason defines model for ReportReason.
+type ReportReason string
+
 // ReportRequest defines model for ReportRequest.
 type ReportRequest struct {
-	Note   *string             `json:"note,omitempty"`
-	Reason ReportRequestReason `json:"reason"`
+	Note   *string      `json:"note,omitempty"`
+	Reason ReportReason `json:"reason"`
 }
-
-// ReportRequestReason defines model for ReportRequest.Reason.
-type ReportRequestReason string
 
 // SendMessageRequest defines model for SendMessageRequest.
 type SendMessageRequest struct {
@@ -450,6 +480,9 @@ type Limit = int
 
 // MessageId defines model for MessageId.
 type MessageId = string
+
+// ReportNumber defines model for ReportNumber.
+type ReportNumber = int64
 
 // Slug Example: minhanh
 type Slug = string

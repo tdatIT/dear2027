@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -11,7 +12,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/tdatIT/dear2027/backend/internal/account"
 	"github.com/tdatIT/dear2027/backend/internal/config"
+	"github.com/tdatIT/dear2027/backend/internal/security"
+	"github.com/tdatIT/dear2027/backend/internal/store"
 )
 
 type object = map[string]any
@@ -538,4 +542,97 @@ func TestHealthNeedsNoSecret(t *testing.T) {
 	if res.StatusCode != 200 {
 		t.Fatal(res.Status)
 	}
+}
+
+func TestAdmin(t *testing.T) {
+	w := newWorld(t)
+	owner, slug := w.owner("minhanh")
+	visitor := w.person()
+	visitor.do("POST", "/profiles/"+slug+"/messages", wish("tin xấu")).want(204)
+	visitor.do("POST", "/profiles/"+slug+"/messages", question("ổn không?")).want(204)
+	for _, kind := range []string{"wish", "question"} {
+		id := owner.inbox("?kind=" + kind).Items[0].ID
+		owner.do("POST", "/me/messages/"+id+"/report", object{"reason": "spam", "note": "quảng cáo"}).want(200)
+	}
+
+	accounts := &account.Service{Pool: w.pool, Queries: store.New(w.pool), Passwords: security.NewPasswords(1)}
+	first, err := accounts.NewAdminPassword(t.Context())
+	must(t, err)
+	boss := w.person()
+	var me struct {
+		IsAdmin bool `json:"is_admin"`
+		Profile struct {
+			Onboarded bool `json:"onboarded"`
+		} `json:"profile"`
+	}
+	boss.do("POST", "/auth/login", object{"username": "admin", "password": first}).want(200).into(&me)
+	if !me.IsAdmin || !me.Profile.Onboarded {
+		t.Fatalf("%+v", me)
+	}
+	owner.do("GET", "/me", nil).want(200).into(&me)
+	if me.IsAdmin {
+		t.Fatal("an ordinary account is an admin")
+	}
+
+	type overview struct {
+		Users     int      `json:"users"`
+		Wishes    int      `json:"wishes"`
+		Questions int      `json:"questions"`
+		Reports   []object `json:"reports"`
+	}
+	look := func() (out overview) {
+		boss.do("GET", "/admin/overview", nil).want(200).into(&out)
+		return out
+	}
+	got := look()
+	if got.Users != 1 || got.Wishes != 1 || got.Questions != 1 || len(got.Reports) != 2 {
+		t.Fatalf("%+v", got)
+	}
+	// Exactly these fields: nothing about the sender or the inbox.
+	r := got.Reports[0]
+	if keys := slices.Sorted(maps.Keys(r)); !slices.Equal(keys, []string{"body", "id", "kind", "note", "reason", "reported_at"}) {
+		t.Fatalf("fields %v", keys)
+	}
+	if r["body"] != "tin xấu" || r["reason"] != "spam" || r["note"] != "quảng cáo" {
+		t.Fatalf("%+v", r)
+	}
+
+	bad, fine := fmt.Sprintf("/admin/reports/%v", r["id"]), fmt.Sprintf("/admin/reports/%v", got.Reports[1]["id"])
+	for p, status := range map[*person]int{visitor: 401, owner: 404} {
+		p.do("GET", "/admin/overview", nil).want(status)
+		p.do("POST", fine+"/dismiss", nil).want(status)
+		p.do("DELETE", bad+"/message", nil).want(status)
+	}
+	if len(look().Reports) != 2 {
+		t.Fatal("changed by someone who is not an admin")
+	}
+
+	boss.do("POST", fine+"/dismiss", nil).want(204)
+	boss.do("DELETE", fine+"/message", nil).want(404) // already settled, so an old page cannot delete it
+	boss.do("DELETE", bad+"/message", nil).want(204)
+	boss.do("DELETE", bad+"/message", nil).want(404)
+	if got = look(); len(got.Reports) != 0 || got.Wishes != 0 || got.Questions != 1 {
+		t.Fatalf("%+v", got)
+	}
+	if m := owner.inbox("?kind=question").Items[0]; m.Reported || m.Visible {
+		t.Fatalf("%+v", m)
+	}
+
+	// A new password ends the old one and every session.
+	second, err := accounts.NewAdminPassword(t.Context())
+	must(t, err)
+	boss.do("GET", "/admin/overview", nil).want(401)
+	boss.do("POST", "/auth/login", object{"username": "admin", "password": first}).want(401)
+	boss.do("POST", "/auth/login", object{"username": "admin", "password": second}).want(200)
+}
+
+func TestAdminNameTaken(t *testing.T) {
+	w := newWorld(t)
+	owner, _ := w.owner("admin")
+	accounts := &account.Service{Pool: w.pool, Queries: store.New(w.pool), Passwords: security.NewPasswords(1)}
+	if _, err := accounts.NewAdminPassword(t.Context()); err == nil {
+		t.Fatal("took over an ordinary account")
+	}
+	owner.do("GET", "/admin/overview", nil).want(404)
+	owner.do("POST", "/auth/login", object{"username": "admin", "password": "nammoi2027"}).want(200)
 }

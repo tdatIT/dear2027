@@ -17,6 +17,7 @@ const Inbox = lazy(() => import('./pages/Inbox'))
 const Listen = lazy(() => import('./pages/Listen'))
 const ShareImage = lazy(() => import('./pages/ShareImage'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Admin = lazy(() => import('./pages/Admin'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 
 const client = new QueryClient({
@@ -56,10 +57,11 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/dang-ky" element={<Register />} />
               <Route path="/dang-nhap" element={<Login />} />
-              <Route path="/hop-thu" element={<Owner>{(me) => <Inbox me={me} />}</Owner>} />
+              <Route path="/hop-thu" element={<Owner>{(me) => (me.is_admin ? <Navigate to="/quan-tri" replace /> : <Inbox me={me} />)}</Owner>} />
               <Route path="/hop-thu/nghe" element={<Owner>{() => <Listen />}</Owner>} />
               <Route path="/hop-thu/anh/:id" element={<Owner>{(me) => <ShareImage me={me} />}</Owner>} />
               <Route path="/cai-dat" element={<Owner>{(me) => <Settings me={me} />}</Owner>} />
+              <Route path="/quan-tri" element={<Owner>{(me) => (me.is_admin ? <Admin /> : <NotFound />)}</Owner>} />
               <Route path="/rieng-tu" element={<Privacy />} />
               <Route path="/u/:slug/*" element={<Sender />} />
               <Route path="*" element={<NotFound />} />

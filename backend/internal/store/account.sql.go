@@ -110,7 +110,7 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (Session, er
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email FROM users WHERE id = $1
+SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email, is_admin FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id string) (User, error) {
@@ -124,12 +124,13 @@ func (q *Queries) GetUser(ctx context.Context, id string) (User, error) {
 		&i.GoogleSub,
 		&i.CreatedAt,
 		&i.Email,
+		&i.IsAdmin,
 	)
 	return i, err
 }
 
 const getUserByGoogle = `-- name: GetUserByGoogle :one
-SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email FROM users WHERE google_sub = $1::text
+SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email, is_admin FROM users WHERE google_sub = $1::text
 `
 
 func (q *Queries) GetUserByGoogle(ctx context.Context, googleSub string) (User, error) {
@@ -143,12 +144,13 @@ func (q *Queries) GetUserByGoogle(ctx context.Context, googleSub string) (User, 
 		&i.GoogleSub,
 		&i.CreatedAt,
 		&i.Email,
+		&i.IsAdmin,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email FROM users WHERE username = $1::text
+SELECT id, username, password_hash, recovery_hash, google_sub, created_at, email, is_admin FROM users WHERE username = $1::text
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
@@ -162,6 +164,7 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 		&i.GoogleSub,
 		&i.CreatedAt,
 		&i.Email,
+		&i.IsAdmin,
 	)
 	return i, err
 }

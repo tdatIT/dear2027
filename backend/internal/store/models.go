@@ -50,4 +50,5 @@ type User struct {
 	GoogleSub    *string
 	CreatedAt    time.Time
 	Email        *string
+	IsAdmin      bool
 }

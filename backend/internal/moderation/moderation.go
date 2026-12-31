@@ -60,7 +60,7 @@ func (s *Service) Unblock(w http.ResponseWriter, r *http.Request) error {
 	return message.Reply(w, r, s.Queries, id)
 }
 
-var reasons = []api.ReportRequestReason{api.Harassment, api.Threat, api.Sexual, api.Spam, api.Other}
+var reasons = []api.ReportReason{api.Harassment, api.Threat, api.Sexual, api.Spam, api.Other}
 
 // Report answers POST /me/messages/{id}/report.
 func (s *Service) Report(w http.ResponseWriter, r *http.Request) error {
@@ -104,13 +104,16 @@ func (s *Service) Report(w http.ResponseWriter, r *http.Request) error {
 	return message.Reply(w, r, s.Queries, id)
 }
 
+// ErrNoReport means that the report is gone or was dealt with before.
+var ErrNoReport = errors.New("no open report with that id")
+
 // Dismiss closes a report that was not justified. The message stays private until its owner shows it again.
 func (s *Service) Dismiss(ctx context.Context, reportID int64) error {
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		id, err := q.DismissReport(ctx, reportID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return errors.New("no open report with that id")
+			return ErrNoReport
 		}
 		if err != nil {
 			return err
@@ -123,7 +126,7 @@ func (s *Service) Dismiss(ctx context.Context, reportID int64) error {
 func (s *Service) Remove(ctx context.Context, reportID int64) error {
 	n, err := s.Queries.DeleteReportedMessage(ctx, reportID)
 	if err == nil && n == 0 {
-		err = errors.New("no report with that id")
+		err = ErrNoReport
 	}
 	return err
 }

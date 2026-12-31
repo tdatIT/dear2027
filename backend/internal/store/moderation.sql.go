@@ -32,7 +32,7 @@ func (q *Queries) BlockFromMessage(ctx context.Context, arg BlockFromMessagePara
 }
 
 const deleteReportedMessage = `-- name: DeleteReportedMessage :execrows
-DELETE FROM messages m USING reports r WHERE r.message_id = m.id AND r.id = $1
+DELETE FROM messages m USING reports r WHERE r.message_id = m.id AND r.id = $1 AND r.status = 'open'
 `
 
 func (q *Queries) DeleteReportedMessage(ctx context.Context, id int64) (int64, error) {

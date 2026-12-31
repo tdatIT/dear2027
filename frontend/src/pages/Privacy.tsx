@@ -10,6 +10,9 @@ const PARTS: [string, string[]][] = [
   ['Tin nào được công khai', [
     'Mọi tin mới đều là riêng tư. Một tin chỉ hiện công khai khi chủ hộp thư bật công khai cho loại tin đó và tự cho hiện tin đó.',
   ]],
+  ['Khi một tin bị báo cáo', [
+    'Khi chủ hộp thư báo cáo một tin, người quản trị Dear2027 đọc được nội dung tin đó, lý do và ghi chú báo cáo. Trang quản trị không cho biết ai gửi tin.',
+  ]],
   ['Đọc câu hỏi thành tiếng', [
     'Chủ hộp thư có thể nghe câu hỏi. Khi đó, nội dung câu hỏi có thể được gửi tới một dịch vụ giọng nói bên ngoài, có thể nằm ngoài Việt Nam. Tên người gửi và tên chủ hộp thư không được gửi kèm.',
     'File giọng đọc bị xóa khi xóa tin, hoặc khi không ai nghe lại trong 30 ngày.',

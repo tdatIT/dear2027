@@ -28,7 +28,7 @@ UPDATE reports SET status = 'dismissed', resolved_at = now() WHERE id = $1 AND s
 UPDATE messages SET status = 'active' WHERE id = $1;
 
 -- name: DeleteReportedMessage :execrows
-DELETE FROM messages m USING reports r WHERE r.message_id = m.id AND r.id = $1;
+DELETE FROM messages m USING reports r WHERE r.message_id = m.id AND r.id = $1 AND r.status = 'open';
 
 -- name: PurgeSessions :exec
 DELETE FROM sessions WHERE expires_at <= now();

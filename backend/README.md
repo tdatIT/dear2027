@@ -36,6 +36,7 @@ Each test makes and drops its own database. Every answer is checked against `ope
 | `internal/profile` | Owner's profile, public page |
 | `internal/message` | Sending, inbox, answers, spoken questions |
 | `internal/moderation` | Block, report, erasing old data |
+| `internal/admin` | Totals and open reports for admins |
 | `internal/speech` | Google Text-to-Speech, audio files in R2 |
 | `internal/store` | SQL: `migrations/` and `queries/`; the Go files are generated |
 | `internal/app` | Routes, and the tests |

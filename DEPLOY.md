@@ -154,7 +154,10 @@ docker compose pull api && docker compose up -d api           # cập nhật
 docker compose exec api /dear2027 reports                     # các tin bị báo cáo
 docker compose exec api /dear2027 reports dismiss 12          # báo cáo không đúng, trả tin về riêng tư
 docker compose exec api /dear2027 reports remove 12           # xóa tin
+docker compose exec api /dear2027 admin password              # tạo tài khoản admin hoặc đổi mật khẩu, rồi in ra
 ```
+
+Trang admin ở `https://game.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
 
 ## Nên biết
 

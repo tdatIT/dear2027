@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tdatIT/dear2027/backend/internal/account"
+	"github.com/tdatIT/dear2027/backend/internal/admin"
 	"github.com/tdatIT/dear2027/backend/internal/api"
 	"github.com/tdatIT/dear2027/backend/internal/avatar"
 	"github.com/tdatIT/dear2027/backend/internal/captcha"
@@ -86,6 +87,8 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	profiles := &profile.Service{Queries: q, Public: q, View: accounts.View, Avatar: c.AvatarURL}
 	messages := &message.Service{Config: c, Queries: q, Limiter: limiter, Captcha: turnstile, Hasher: hasher, Speech: voice}
 
+	admins := &admin.Service{Queries: q, Moderation: a.Moderation}
+
 	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil, AvatarsEnabled: out.Avatars != nil}
 	h := httpx.Handler
 
@@ -131,6 +134,13 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			r.Post("/me/messages/{id}/block", h(a.Moderation.Block))
 			r.Delete("/me/messages/{id}/block", h(a.Moderation.Unblock))
 			r.Post("/me/messages/{id}/report", h(a.Moderation.Report))
+
+			r.Route("/admin", func(r chi.Router) {
+				r.Use(admins.Required)
+				r.Get("/overview", h(admins.Overview))
+				r.Post("/reports/{number}/dismiss", h(admins.Dismiss))
+				r.Delete("/reports/{number}/message", h(admins.Remove))
+			})
 		})
 	})
 	a.Handler = root

@@ -1,5 +1,5 @@
 // Backend giả trong bộ nhớ, chỉ dùng cho "npm run dev:mock". Không nằm trong bản build thật.
-import type { ErrorCode, InboxMessage, Me } from './types'
+import type { ErrorCode, InboxMessage, Me, OpenReport } from './types'
 
 const qs = new URLSearchParams(location.search)
 const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString()
@@ -13,6 +13,7 @@ let signedIn = qs.get('khach') === null && !/\/(dang-ky|dang-nhap)/.test(locatio
 const me: Me = {
   login: qs.has('google') ? 'google' : 'username',
   username: 'minhanh',
+  is_admin: qs.has('admin'),
   profile: {
     slug: 'minhanh', url: 'https://game.4tlab.com/dear2027/u/minhanh', display_name: 'Minh Anh',
     greeting: 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!', avatar_color: 'gold',
@@ -25,6 +26,11 @@ let messages: InboxMessage[] = qs.has('trong') ? [] : [
   msg(3, 'wish', 'Mong em đủ can đảm làm điều em đã kể với anh.', 'Anh Tuấn', false),
   msg(4, 'question', 'Điều gì ở 2026 bạn muốn để lại phía sau?', null, false),
   msg(5, 'question', 'Năm 2027 bạn muốn học thêm điều gì nhất?', 'Linh', true, 'Học bơi, lần này thật đấy.'),
+]
+
+let reports: OpenReport[] = qs.has('trong') ? [] : [
+  { id: 12, reason: 'spam', note: '', kind: 'wish', body: 'Vay nhanh trong ngày, nhắn mình nhé.', reported_at: day(2) },
+  { id: 13, reason: 'harassment', note: 'Người này gửi nhiều lần rồi.', kind: 'question', body: 'Sao bạn lúc nào cũng khó ưa vậy?', reported_at: day(0) },
 ]
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -79,6 +85,17 @@ export async function mockFetch(request: Request): Promise<Response> {
       items: messages.filter((m) => m.kind === url.searchParams.get('kind')),
       counts: { wishes: count('wish'), questions: count('question') },
     })
+  }
+  if (key === 'GET /admin/overview') {
+    const count = (k: string) => messages.filter((m) => m.kind === k).length
+    return json({
+      users: 1284, wishes: count('wish'), questions: count('question'),
+      reports,
+    })
+  }
+  if (path.startsWith('/admin/reports/')) {
+    reports = reports.filter((r) => r.id !== Number(path.split('/')[3]))
+    return none()
   }
   const [, messageId, action] = path.match(/^\/me\/messages\/([^/]+)\/?(\w*)$/) ?? []
   const m = messages.find((x) => x.id === messageId)

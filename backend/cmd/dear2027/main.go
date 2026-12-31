@@ -15,9 +15,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/tdatIT/dear2027/backend/internal/account"
 	"github.com/tdatIT/dear2027/backend/internal/app"
 	"github.com/tdatIT/dear2027/backend/internal/config"
 	"github.com/tdatIT/dear2027/backend/internal/moderation"
+	"github.com/tdatIT/dear2027/backend/internal/security"
 	"github.com/tdatIT/dear2027/backend/internal/store"
 )
 
@@ -28,6 +30,7 @@ const usage = `dear2027 [command]
   reports                list open reports
   reports dismiss <id>   the report was not justified; the message goes back to private
   reports remove <id>    delete the reported message
+  admin password         make the admin account, or give it a new password, and print it
   health                 check a running server, for Docker
 `
 
@@ -65,6 +68,8 @@ func run(ctx context.Context, args []string) error {
 		return store.Migrate(ctx, pool)
 	case "reports":
 		return reports(ctx, &moderation.Service{Pool: pool, Queries: store.New(pool)}, args[1:])
+	case "admin":
+		return adminPassword(ctx, pool, args[1:])
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])
@@ -128,6 +133,20 @@ func reports(ctx context.Context, m *moderation.Service, args []string) error {
 		return m.Remove(ctx, id)
 	}
 	return fmt.Errorf("unknown command %q", args[0])
+}
+
+// adminPassword prints to the terminal only. Nothing here may go to the log.
+func adminPassword(ctx context.Context, pool *pgxpool.Pool, args []string) error {
+	if len(args) != 1 || args[0] != "password" {
+		return errors.New("use: admin password")
+	}
+	s := &account.Service{Pool: pool, Queries: store.New(pool), Passwords: security.NewPasswords(1)}
+	password, err := s.NewAdminPassword(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("username: %s\npassword: %s\n", account.AdminUsername, password)
+	return nil
 }
 
 func health(ctx context.Context) error {

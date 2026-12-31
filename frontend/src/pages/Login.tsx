@@ -18,7 +18,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(GOOGLE_ERRORS[params.get('loi') ?? ''] ?? '')
-  if (me) return <Navigate to="/hop-thu" replace />
+  if (me) return <Navigate to={me.is_admin ? '/quan-tri' : '/hop-thu'} replace />
 
   const login = async () => {
     setBusy(true)

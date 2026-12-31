@@ -62,7 +62,7 @@ func (s *Service) me(ctx context.Context, userID string) (api.Me, error) {
 	if err != nil {
 		return api.Me{}, err
 	}
-	me := api.Me{Login: api.MeLoginUsername, Username: u.Username, Profile: s.View(p)}
+	me := api.Me{Login: api.MeLoginUsername, Username: u.Username, Profile: s.View(p), IsAdmin: u.IsAdmin}
 	if u.GoogleSub != nil {
 		me.Login = api.MeLoginGoogle
 	}

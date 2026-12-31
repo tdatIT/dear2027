@@ -330,6 +330,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals and open reports, for admins only
+         * @description Never says who sent or received a message. An account that is not an admin gets `404 not_found`.
+         */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{number}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["ReportNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The report was not justified. The message stays, and stays private until its owner shows it. */
+        post: operations["dismissReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{number}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["ReportNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the reported message for good */
+        delete: operations["removeReportedMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/messages/{id}/audio": {
         parameters: {
             query?: never;
@@ -483,6 +541,8 @@ export interface components {
             login: "username" | "google";
             /** @description Only for a username account */
             username?: string;
+            /** @description May open the admin page */
+            is_admin: boolean;
             profile: components["schemas"]["Profile"];
         };
         NewAccount: {
@@ -576,9 +636,40 @@ export interface components {
             answer: string;
         };
         ReportRequest: {
-            /** @enum {string} */
-            reason: "harassment" | "threat" | "sexual" | "spam" | "other";
+            reason: components["schemas"]["ReportReason"];
             note?: string;
+        };
+        /** @enum {string} */
+        ReportReason: "harassment" | "threat" | "sexual" | "spam" | "other";
+        AdminOverview: {
+            /**
+             * Format: int64
+             * @description Without the admin account
+             */
+            users: number;
+            /**
+             * Format: int64
+             * @description Messages of this kind in all inboxes
+             */
+            wishes: number;
+            /** Format: int64 */
+            questions: number;
+            /** @description Oldest first */
+            reports: components["schemas"]["OpenReport"][];
+        };
+        OpenReport: {
+            /**
+             * Format: int64
+             * @description The number that the `reports` command uses
+             */
+            id: number;
+            reason: components["schemas"]["ReportReason"];
+            /** @description From the person who reported it, may be empty */
+            note: string;
+            kind: components["schemas"]["MessageKind"];
+            body: string;
+            /** Format: date-time */
+            reported_at: string;
         };
         SendMessageRequest: {
             kind: components["schemas"]["MessageKind"];
@@ -665,6 +756,7 @@ export interface components {
     };
     parameters: {
         MessageId: string;
+        ReportNumber: number;
         Slug: string;
         /** @description `next_cursor` of the previous page. If it is no longer valid: `422 invalid_cursor`, start over. */
         Cursor: string;
@@ -1140,6 +1232,74 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals and open reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    dismissReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["ReportNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeReportedMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: components["parameters"]["ReportNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getQuestionAudio: {

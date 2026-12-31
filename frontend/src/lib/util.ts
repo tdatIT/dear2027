@@ -1,10 +1,18 @@
-import type { AvatarColor } from '../api/types'
+import type { AvatarColor, ReportReason } from '../api/types'
 
 export const COLORS: Record<AvatarColor, { bg: string; ink: string; label: string }> = {
   gold: { bg: '#F7C64F', ink: '#3B0A0F', label: 'Vàng kim' },
   coral: { bg: '#D9443A', ink: '#3B0A0F', label: 'Đỏ hồng' },
   jade: { bg: '#5FB89A', ink: '#3B0A0F', label: 'Xanh ngọc' },
   red: { bg: '#B5121B', ink: '#FFFFFF', label: 'Đỏ son' },
+}
+
+export const REASONS: Record<ReportReason, string> = {
+  harassment: 'Quấy rối, xúc phạm',
+  threat: 'Đe dọa',
+  sexual: 'Nội dung tình dục',
+  spam: 'Quảng cáo, lừa đảo',
+  other: 'Lý do khác',
 }
 
 export const initial = (name: string) => [...(name.trim().split(/\s+/).pop() || 'B')][0].toUpperCase()
