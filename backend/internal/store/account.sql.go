@@ -38,6 +38,23 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, googleSub string) (strin
 	return id, err
 }
 
+const createPasswordReset = `-- name: CreatePasswordReset :one
+INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING id
+`
+
+type CreatePasswordResetParams struct {
+	UserID    string
+	TokenHash []byte
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (string, error) {
+	row := q.db.QueryRow(ctx, createPasswordReset, arg.UserID, arg.TokenHash, arg.ExpiresAt)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
 `
@@ -89,6 +106,15 @@ type DeleteOtherSessionsParams struct {
 
 func (q *Queries) DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error {
 	_, err := q.db.Exec(ctx, deleteOtherSessions, arg.UserID, arg.Keep)
+	return err
+}
+
+const deletePasswordResets = `-- name: DeletePasswordResets :exec
+DELETE FROM password_resets WHERE user_id = $1
+`
+
+func (q *Queries) DeletePasswordResets(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, deletePasswordResets, userID)
 	return err
 }
 
@@ -221,6 +247,18 @@ type SetPasswordParams struct {
 func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
 	_, err := q.db.Exec(ctx, setPassword, arg.PasswordHash, arg.ID)
 	return err
+}
+
+const usePasswordReset = `-- name: UsePasswordReset :one
+DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now() RETURNING user_id
+`
+
+// Deleting the row is what makes a link work only once.
+func (q *Queries) UsePasswordReset(ctx context.Context, tokenHash []byte) (string, error) {
+	row := q.db.QueryRow(ctx, usePasswordReset, tokenHash)
+	var user_id string
+	err := row.Scan(&user_id)
+	return user_id, err
 }
 
 const usernameExists = `-- name: UsernameExists :one

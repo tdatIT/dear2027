@@ -39,6 +39,7 @@ export default function Login() {
         <Heading title="Mừng bạn quay lại">Đăng nhập để đọc những gì mọi người đã gửi.</Heading>
         <Art kind="horse" />
         <Panel gap={14} onSubmit={() => ready && login()}>
+          {params.has('mat-khau-moi') && <Notice>Đã đặt mật khẩu mới. Bạn đăng nhập lại nhé.</Notice>}
           {canGoogle && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
           {canGoogle && <Divider />}
           <UsernameField id="lp" value={username} onText={setUsername} />
@@ -53,6 +54,7 @@ export default function Login() {
           />
           <Alert>{error}</Alert>
           <button type="submit" className="btn" disabled={!ready}>Đăng nhập<Arrow /></button>
+          {config?.password_reset_enabled && <button type="button" className="btn-text" onClick={() => go('/quen-mat-khau')}>Quên mật khẩu?</button>}
         </Panel>
       </section>
     </Shell>

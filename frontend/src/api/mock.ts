@@ -50,7 +50,7 @@ export async function mockFetch(request: Request): Promise<Response> {
   const text = request.method === 'GET' ? '' : await request.text()
   const body = text ? JSON.parse(text) : {}
 
-  if (key === 'GET /config') return json({ turnstile_site_key: '', google_enabled: true, tts_enabled: qs.has('tts'), avatars_enabled: true })
+  if (key === 'GET /config') return json({ turnstile_site_key: '', google_enabled: true, tts_enabled: qs.has('tts'), avatars_enabled: true, password_reset_enabled: true })
   if (key === 'GET /auth/username-availability') {
     const username = url.searchParams.get('username')
     return json(username === 'linh' ? { available: false, suggestion: 'linh2027' } : { available: true })
@@ -66,6 +66,8 @@ export async function mockFetch(request: Request): Promise<Response> {
     signedIn = true
     return json(me)
   }
+  if (key === 'POST /auth/password/forgot') return none()
+  if (key === 'POST /auth/password/reset') return body.token === 'het-han' ? fail(410, 'reset_link_invalid', 'Link này đã dùng rồi hoặc đã hết hạn. Bạn xin link mới nhé.') : none()
   if (key === 'POST /auth/logout') { signedIn = false; return none() }
   if (path === `/profiles/${me.profile.slug}`) return json(me.profile)
   if (path === `/profiles/${me.profile.slug}/messages`) {

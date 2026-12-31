@@ -17,6 +17,7 @@ Trình duyệt -> web.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
 | --- | --- | --- |
 | Turnstile site key và secret | Có, thiếu thì backend không khởi động | Cloudflare > Turnstile, thêm hostname `web.4tlab.com` |
 | Google client ID và secret | Không, thiếu thì nút Google ẩn | Google Cloud > Google Auth Platform > Clients, loại Web application |
+| Resend API key và domain gửi mail | Không, thiếu thì ẩn nút quên mật khẩu | [resend.com](https://resend.com) |
 | Khóa service account cho TTS | Không, thiếu thì dùng giọng của máy | Google Cloud, bật Cloud Text-to-Speech API |
 | R2: bucket ảnh đại diện, tên `dear2027` | Có, thiếu thì `wrangler deploy` báo lỗi | Cloudflare > R2, để riêng tư |
 | R2: bucket giọng đọc | Chỉ khi dùng TTS | Cloudflare > R2 |
@@ -107,6 +108,16 @@ Làm theo mục Deploy trong [`frontend/README.md`](frontend/README.md). `PROXY_
 
 Sau đó đăng ký thử, gửi một tin từ điện thoại khác, rồi xóa tài khoản thử.
 
+## Mail đặt lại mật khẩu
+
+Người dùng bấm Quên mật khẩu, nhập username và email lúc đăng ký, rồi nhận link dùng một lần trong 30 phút. Mail gửi qua Resend từ `no-reply@mail.4tlab.com`.
+
+1. Ở Resend, thêm domain `mail.4tlab.com`, chép các bản ghi DNS sang Cloudflare ở chế độ DNS only, rồi đợi Resend báo Verified. Để Open tracking và Click tracking tắt, vì click tracking đổi link trong mail.
+2. Tạo API key loại Sending access, giới hạn ở domain đó.
+3. Chép `deploy/resend.sh` lên cạnh `.env`, rồi chạy `bash resend.sh` trên server. Script hỏi key, gửi một mail thử, lưu key vào `.env` và khởi động lại API.
+
+Gói miễn phí cho 100 mail mỗi ngày. Backend tự dừng ở 90 mail mỗi ngày và 5 mail mỗi giờ cho một tài khoản. Người dùng luôn thấy cùng một câu trả lời, nên muốn biết mail có lỗi thì xem log: `docker compose logs --no-log-prefix api | grep "email not sent"`.
+
 ## Giọng đọc
 
 Tạo bucket R2 riêng tư, token chỉ có quyền Object Read & Write trên bucket đó, rồi điền các biến `TTS_*` và `R2_*`. Bucket cần CORS để trang vẽ được sóng âm:
@@ -163,7 +174,7 @@ docker compose exec api /dear2027 user password USERNAME      # đặt lại m�
 
 Trang admin ở `https://web.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
 
-Lệnh `user password` dùng khi chủ tài khoản quên mật khẩu, vì app chưa có cách lấy lại qua email. Xác nhận đúng chủ rồi mới chạy: ai cầm mật khẩu mới cũng đọc được hộp thư. Mật khẩu chỉ hiện một lần, mọi máy đang đăng nhập bị thoát ra, và chủ tài khoản tự đổi lại trong Cài đặt. Tài khoản Google không có mật khẩu nên lệnh sẽ báo lỗi.
+Lệnh `user password` dùng khi chủ tài khoản quên mật khẩu mà không nhận được mail, ví dụ vì nhập sai email lúc đăng ký. Xác nhận đúng chủ rồi mới chạy: ai cầm mật khẩu mới cũng đọc được hộp thư. Mật khẩu chỉ hiện một lần, mọi máy đang đăng nhập bị thoát ra, và chủ tài khoản tự đổi lại trong Cài đặt. Tài khoản Google không có mật khẩu nên lệnh sẽ báo lỗi.
 
 ## Metrics và log
 

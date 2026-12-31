@@ -247,3 +247,44 @@ test('from an ordinary account to the admin page and out again', async ({ page, 
   await page.goto('quan-tri')
   await expect(loginScreen(page)).toBeVisible()
 })
+
+test('a forgotten password: the link from the email sets a new one, once', async ({ page, context, browser }) => {
+  const username = await account(context, 'quen')
+  await page.goto('hop-thu')
+  await expect(inbox(page)).toBeVisible()
+
+  const phone = await browser.newContext({ baseURL: `${ORIGIN}/dear2027/` })
+  const p = await phone.newPage()
+  await p.goto('dang-nhap')
+  await p.getByRole('button', { name: 'Quên mật khẩu?' }).click()
+  await expect(p.getByRole('heading', { name: 'Quên mật khẩu?' })).toBeVisible()
+  await p.getByLabel('Username', { exact: true }).fill(username)
+  await p.getByLabel('Email').fill(`${username}@example.com`)
+  await p.getByRole('checkbox').click()
+  await p.getByRole('button', { name: 'Gửi link cho tôi' }).click()
+  await expect(p.getByRole('heading', { name: 'Bạn kiểm tra email nhé' })).toBeVisible()
+
+  let text = ''
+  await expect.poll(async () => {
+    const mails: { to: string[]; text: string }[] = await (await phone.request.get('http://localhost:8791/emails')).json()
+    return (text = mails.find((m) => m.to[0] === `${username}@example.com`)?.text ?? '')
+  }).toContain(username)
+  const link = text.match(/http\S+/)![0]
+  await p.goto(link)
+  await p.getByLabel('Mật khẩu mới').fill('ngan')
+  await expect(p.getByText('Mật khẩu cần ít nhất 8 ký tự.')).toBeVisible()
+  await p.getByLabel('Mật khẩu mới').fill('matkhaumoi2027')
+  await p.getByRole('button', { name: 'Lưu mật khẩu mới' }).click()
+  await expect(p.getByText('Đã đặt mật khẩu mới.')).toBeVisible()
+  await fillLogin(p, username, 'matkhaumoi2027')
+  await expect(inbox(p)).toBeVisible()
+
+  await comeBack(page)
+  await expect(loginScreen(page)).toBeVisible()
+
+  await p.goto(link)
+  await p.getByLabel('Mật khẩu mới').fill('matkhaumoi2028')
+  await p.getByRole('button', { name: 'Lưu mật khẩu mới' }).click()
+  await expect(p.getByRole('heading', { name: 'Link không dùng được' })).toBeVisible()
+  await phone.close()
+})

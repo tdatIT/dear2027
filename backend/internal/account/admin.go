@@ -36,15 +36,22 @@ func (s *Service) setPassword(ctx context.Context, userID, password string, keep
 		return err
 	}
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		q := s.Queries.WithTx(tx)
-		if err := q.SetPassword(ctx, store.SetPasswordParams{ID: userID, PasswordHash: hash}); err != nil {
-			return err
-		}
-		if keep == nil {
-			return q.DeleteUserSessions(ctx, userID)
-		}
-		return q.DeleteOtherSessions(ctx, store.DeleteOtherSessionsParams{UserID: userID, Keep: keep})
+		return replacePassword(ctx, s.Queries.WithTx(tx), userID, hash, keep)
 	})
+}
+
+// replacePassword belongs in a transaction. Reset links sent before stop working too.
+func replacePassword(ctx context.Context, q *store.Queries, userID, hash string, keep []byte) error {
+	if err := q.SetPassword(ctx, store.SetPasswordParams{ID: userID, PasswordHash: hash}); err != nil {
+		return err
+	}
+	if err := q.DeletePasswordResets(ctx, userID); err != nil {
+		return err
+	}
+	if keep == nil {
+		return q.DeleteUserSessions(ctx, userID)
+	}
+	return q.DeleteOtherSessions(ctx, store.DeleteOtherSessionsParams{UserID: userID, Keep: keep})
 }
 
 // AdminUsername is the one account that opens the admin page.

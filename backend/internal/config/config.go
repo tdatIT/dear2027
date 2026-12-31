@@ -37,6 +37,11 @@ type Config struct {
 	R2SecretKey string
 	R2Bucket    string
 
+	// Emails for forgotten passwords. An empty key switches them off.
+	ResendAPIKey string
+	ResendURL    string // empty means Resend; another one only in local tests
+	MailFrom     string
+
 	// AvatarStoreURL is where the Worker keeps and shows profile pictures. Empty switches uploads off.
 	AvatarStoreURL string
 
@@ -87,6 +92,9 @@ func FromEnv() (Config, error) {
 		R2AccessKey:        os.Getenv("R2_ACCESS_KEY_ID"),
 		R2SecretKey:        os.Getenv("R2_SECRET_ACCESS_KEY"),
 		R2Bucket:           os.Getenv("R2_AUDIO_BUCKET"),
+		ResendAPIKey:       os.Getenv("RESEND_API_KEY"),
+		ResendURL:          os.Getenv("RESEND_URL"),
+		MailFrom:           cmp.Or(os.Getenv("MAIL_FROM"), "Dear2027 <no-reply@mail.4tlab.com>"),
 		AvatarStoreURL:     strings.TrimRight(os.Getenv("AVATAR_STORE_URL"), "/"),
 		MetricsUsername:    cmp.Or(os.Getenv("METRICS_USERNAME"), "prometheus"),
 		MetricsPassword:    os.Getenv("METRICS_PASSWORD"),
@@ -119,6 +127,7 @@ func FromEnv() (Config, error) {
 			"PROXY_SECRET needs at least 32 characters":     len(c.ProxySecret) < 32,
 			"METRICS_PASSWORD needs at least 24 characters": c.MetricsPassword != "" && len(c.MetricsPassword) < 24,
 			"GOOGLE_ISSUER is only for local tests":         c.GoogleIssuer != "https://accounts.google.com",
+			"RESEND_URL is only for local tests":            c.ResendURL != "",
 			"TURNSTILE_SITE_KEY and _SECRET are required":   c.TurnstileSiteKey == "" || c.TurnstileSecret == "",
 		} {
 			if bad {

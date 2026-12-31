@@ -119,6 +119,50 @@ paths:
         '422': { $ref: '#/components/responses/Invalid' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: Ask for a link that sets a new password
+      description: |
+        The link goes to the email given at registration and opens `/dat-lai-mat-khau#<token>` in the web app. It
+        works once, for 30 minutes. The answer is always the same, so it does not tell whether the username
+        exists or the email matches. Google accounts have no password and get no email. `404` when
+        `password_reset_enabled` is false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+      responses:
+        '204': { description: 'Accepted. An email is on its way if the two belong together.' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Set a new password with the token from the email
+      description: Signs the account out on every device and does not sign in. Other links of the account stop working.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Changed }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: '`reset_link_invalid`: used, expired or never existed'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /auth/logout:
     post:
       tags: [auth]
@@ -689,6 +733,7 @@ components:
         - username_taken
         - username_already_set
         - no_password
+        - reset_link_invalid
         - message_reported
         - not_a_question
         - sender_unknown
@@ -717,7 +762,7 @@ components:
 
     Config:
       type: object
-      required: [turnstile_site_key, google_enabled, tts_enabled, avatars_enabled]
+      required: [turnstile_site_key, google_enabled, tts_enabled, avatars_enabled, password_reset_enabled]
       properties:
         turnstile_site_key:
           type: string
@@ -725,6 +770,7 @@ components:
         google_enabled: { type: boolean, description: Hide the Google button when false. }
         tts_enabled: { type: boolean, description: Use the device voice straight away when false. }
         avatars_enabled: { type: boolean, description: Hide the picture upload when false. }
+        password_reset_enabled: { type: boolean, description: Hide the forgotten password link when false. }
 
     Username:
       type: string
@@ -785,6 +831,19 @@ components:
       properties:
         username: { type: string, maxLength: 49 }
         password: { type: string, format: password, maxLength: 128 }
+    ForgotPasswordRequest:
+      type: object
+      required: [username, email, captcha_token]
+      properties:
+        username: { type: string, maxLength: 49 }
+        email: { type: string, maxLength: 254, description: The one given at registration. Letter case does not matter. }
+        captcha_token: { type: string, maxLength: 2048 }
+    ResetPasswordRequest:
+      type: object
+      required: [token, new_password]
+      properties:
+        token: { type: string, maxLength: 100 }
+        new_password: { $ref: '#/components/schemas/Password' }
     PasswordChange:
       type: object
       required: [current_password, new_password]

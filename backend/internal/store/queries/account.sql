@@ -15,6 +15,16 @@ UPDATE users SET username = @username::text WHERE id = @id AND username IS NULL;
 -- name: SetPassword :exec
 UPDATE users SET password_hash = @password_hash::text WHERE id = @id;
 
+-- name: CreatePasswordReset :one
+INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING id;
+
+-- name: UsePasswordReset :one
+-- Deleting the row is what makes a link work only once.
+DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now() RETURNING user_id;
+
+-- name: DeletePasswordResets :exec
+DELETE FROM password_resets WHERE user_id = $1;
+
 -- name: DeleteOtherSessions :exec
 DELETE FROM sessions WHERE user_id = @user_id AND token_hash <> @keep;
 

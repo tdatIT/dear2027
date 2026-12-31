@@ -33,6 +33,9 @@ DELETE FROM messages m USING reports r WHERE r.message_id = m.id AND r.id = $1 A
 -- name: PurgeSessions :exec
 DELETE FROM sessions WHERE expires_at <= now();
 
+-- name: PurgePasswordResets :exec
+DELETE FROM password_resets WHERE expires_at <= now();
+
 -- name: PurgeRateLimits :exec
 DELETE FROM rate_limits WHERE expires_at <= now();
 

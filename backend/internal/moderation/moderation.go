@@ -141,7 +141,7 @@ func (s *Service) Clean(ctx context.Context, files Files) error {
 	_, err1 := s.Queries.EraseSenderIDs(ctx)
 	_, err2 := s.Queries.PurgeBlocks(ctx)
 	_, err3 := s.Queries.PurgeStaleAudio(ctx)
-	errs := []error{err1, err2, err3, s.Queries.PurgeSessions(ctx), s.Queries.PurgeRateLimits(ctx)}
+	errs := []error{err1, err2, err3, s.Queries.PurgeSessions(ctx), s.Queries.PurgePasswordResets(ctx), s.Queries.PurgeRateLimits(ctx)}
 	errs = append(errs,
 		empty(ctx, files, s.Queries.ListAudioDeletions, s.Queries.FinishAudioDeletion),
 		empty(ctx, s.Avatars, s.Queries.ListAvatarDeletions, s.Queries.FinishAvatarDeletion),

@@ -101,7 +101,7 @@ func serve(ctx context.Context, c config.Config, pool *pgxpool.Pool) error {
 	}
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
-	slog.Info("listening", "address", c.Addr, "web", c.WebURL("/"), "google", c.GoogleEnabled(), "tts", c.TTSEnabled(), "captcha", c.TurnstileSecret != "")
+	slog.Info("listening", "address", c.Addr, "web", c.WebURL("/"), "google", c.GoogleEnabled(), "tts", c.TTSEnabled(), "mail", c.ResendAPIKey != "", "captcha", c.TurnstileSecret != "")
 	select {
 	case err := <-failed:
 		return err
@@ -109,7 +109,9 @@ func serve(ctx context.Context, c config.Config, pool *pgxpool.Pool) error {
 	}
 	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
-	return server.Shutdown(last)
+	err = server.Shutdown(last)
+	a.Finish()
+	return err
 }
 
 func reports(ctx context.Context, m *moderation.Service, args []string) error {

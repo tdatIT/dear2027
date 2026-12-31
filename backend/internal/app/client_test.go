@@ -53,6 +53,7 @@ type world struct {
 	avatars *memoryFiles
 	synth   *fakeSynth
 	google  *fakeGoogle
+	mail    *fakeMail
 }
 
 // newWorld starts the API on a new, empty database.
@@ -81,7 +82,7 @@ func newWorld(t *testing.T, change ...func(*config.Config)) *world {
 	})
 	must(t, store.Migrate(ctx, pool))
 
-	w := &world{t: t, pool: pool, files: &memoryFiles{data: map[string][]byte{}}, avatars: &memoryFiles{data: map[string][]byte{}}, synth: &fakeSynth{}, google: newFakeGoogle(t)}
+	w := &world{t: t, pool: pool, files: &memoryFiles{data: map[string][]byte{}}, avatars: &memoryFiles{data: map[string][]byte{}}, synth: &fakeSynth{}, google: newFakeGoogle(t), mail: &fakeMail{}}
 	w.captcha = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(rw, `{"success":%t}`, r.FormValue("response") == "good" && r.FormValue("secret") == "turnstile")
 	}))
@@ -94,7 +95,7 @@ func newWorld(t *testing.T, change ...func(*config.Config)) *world {
 	for _, f := range change {
 		f(&c)
 	}
-	w.app, err = app.New(c, pool, app.Outside{TurnstileURL: w.captcha.URL, GoogleIssuer: w.google.URL, Synth: w.synth, Files: w.files, Avatars: w.avatars})
+	w.app, err = app.New(c, pool, app.Outside{TurnstileURL: w.captcha.URL, GoogleIssuer: w.google.URL, Synth: w.synth, Files: w.files, Avatars: w.avatars, Mail: w.mail})
 	must(t, err)
 	w.server = httptest.NewServer(w.app)
 	t.Cleanup(w.server.Close)

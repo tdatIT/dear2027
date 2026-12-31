@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/tdatIT/dear2027/backend/internal/captcha"
 	"github.com/tdatIT/dear2027/backend/internal/config"
 	"github.com/tdatIT/dear2027/backend/internal/httpx"
+	"github.com/tdatIT/dear2027/backend/internal/mail"
 	"github.com/tdatIT/dear2027/backend/internal/ratelimit"
 	"github.com/tdatIT/dear2027/backend/internal/security"
 	"github.com/tdatIT/dear2027/backend/internal/store"
@@ -35,7 +37,10 @@ type Service struct {
 	Captcha   *captcha.Turnstile
 	Passwords *security.Passwords
 	Hasher    security.Hasher
-	Google    *Google // nil when not configured
+	Google    *Google     // nil when not configured
+	Mail      mail.Sender // nil when not configured
+
+	sending sync.WaitGroup
 }
 
 // NewSlug makes a link such as minh-anh-7k2f for an account without a username.
@@ -199,7 +204,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 }
 
 // unusedRecoveryHash fills users.recovery_hash, which the schema requires for a username account.
-// Password reset is switched off until it works by email, so no code matches this value.
+// Passwords are reset by email, not with recovery codes, so no code matches this value.
 func unusedRecoveryHash() []byte {
 	b := make([]byte, 32)
 	rand.Read(b)

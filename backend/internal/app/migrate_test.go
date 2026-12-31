@@ -35,7 +35,7 @@ func TestUpgradeToUUIDv7(t *testing.T) {
 		"blocks are v7":   "SELECT count(*) = 1 AND bool_and(uuid_extract_version(id) = 7) FROM blocks",
 		"still blocked":   "SELECT count(*) = 1 FROM inbox WHERE blocked AND body = '1'",
 		"primary keys":    "SELECT count(*) = 2 FROM pg_constraint WHERE contype = 'p' AND conrelid IN ('reports'::regclass, 'blocks'::regclass)",
-		"nothing left v4": "SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'id' AND column_default = 'uuidv7()'",
+		"nothing left v4": "SELECT count(*) = 5 FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'id' AND column_default = 'uuidv7()'",
 	} {
 		var ok bool
 		must(t, w.pool.QueryRow(t.Context(), sql).Scan(&ok))

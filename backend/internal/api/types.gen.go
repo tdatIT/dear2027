@@ -46,6 +46,7 @@ const (
 	ErrorCodeOriginNotAllowed   ErrorCode = "origin_not_allowed"
 	ErrorCodeRateLimited        ErrorCode = "rate_limited"
 	ErrorCodeReauthRequired     ErrorCode = "reauth_required"
+	ErrorCodeResetLinkInvalid   ErrorCode = "reset_link_invalid"
 	ErrorCodeSenderBlocked      ErrorCode = "sender_blocked"
 	ErrorCodeSenderUnknown      ErrorCode = "sender_unknown"
 	ErrorCodeTtsDailyLimit      ErrorCode = "tts_daily_limit"
@@ -85,6 +86,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeRateLimited:
 		return true
 	case ErrorCodeReauthRequired:
+		return true
+	case ErrorCodeResetLinkInvalid:
 		return true
 	case ErrorCodeSenderBlocked:
 		return true
@@ -233,6 +236,9 @@ type Config struct {
 	// GoogleEnabled Hide the Google button when false.
 	GoogleEnabled bool `json:"google_enabled"`
 
+	// PasswordResetEnabled Hide the forgotten password link when false.
+	PasswordResetEnabled bool `json:"password_reset_enabled"`
+
 	// TtsEnabled Use the device voice straight away when false.
 	TtsEnabled bool `json:"tts_enabled"`
 
@@ -264,6 +270,15 @@ type Error struct {
 
 // ErrorCode defines model for ErrorCode.
 type ErrorCode string
+
+// ForgotPasswordRequest defines model for ForgotPasswordRequest.
+type ForgotPasswordRequest struct {
+	CaptchaToken string `json:"captcha_token"`
+
+	// Email The one given at registration. Letter case does not matter.
+	Email    string `json:"email"`
+	Username string `json:"username"`
+}
 
 // InboxMessage defines model for InboxMessage.
 type InboxMessage struct {
@@ -470,6 +485,12 @@ type ReportRequest struct {
 	Reason ReportReason `json:"reason"`
 }
 
+// ResetPasswordRequest defines model for ResetPasswordRequest.
+type ResetPasswordRequest struct {
+	NewPassword Password `json:"new_password"`
+	Token       string   `json:"token"`
+}
+
 // SendMessageRequest defines model for SendMessageRequest.
 type SendMessageRequest struct {
 	Anonymous    bool        `json:"anonymous"`
@@ -571,6 +592,12 @@ type ListPublicMessagesParams struct {
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
+
+// ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
+type ForgotPasswordJSONRequestBody = ForgotPasswordRequest
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = ResetPasswordRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest

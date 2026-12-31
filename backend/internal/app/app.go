@@ -18,6 +18,7 @@ import (
 	"github.com/tdatIT/dear2027/backend/internal/captcha"
 	"github.com/tdatIT/dear2027/backend/internal/config"
 	"github.com/tdatIT/dear2027/backend/internal/httpx"
+	"github.com/tdatIT/dear2027/backend/internal/mail"
 	"github.com/tdatIT/dear2027/backend/internal/message"
 	"github.com/tdatIT/dear2027/backend/internal/metrics"
 	"github.com/tdatIT/dear2027/backend/internal/moderation"
@@ -35,6 +36,7 @@ type Outside struct {
 	Synth        speech.Synthesizer
 	Files        speech.Files
 	Avatars      avatar.Files
+	Mail         mail.Sender
 }
 
 type App struct {
@@ -42,6 +44,7 @@ type App struct {
 	Metrics    *metrics.Metrics
 	Moderation *moderation.Service
 	Files      moderation.Files // nil when audio is not configured
+	accounts   *account.Service
 }
 
 func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
@@ -52,7 +55,10 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 
 	accounts := &account.Service{
 		Config: c, Pool: pool, Queries: q, Limiter: limiter, Captcha: turnstile,
-		Passwords: security.NewPasswords(2), Hasher: hasher,
+		Passwords: security.NewPasswords(2), Hasher: hasher, Mail: out.Mail,
+	}
+	if accounts.Mail == nil && c.ResendAPIKey != "" {
+		accounts.Mail = &mail.Resend{Key: c.ResendAPIKey, From: c.MailFrom, URL: c.ResendURL}
 	}
 	if c.GoogleEnabled() {
 		accounts.Google = &account.Google{
@@ -60,7 +66,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			RedirectURL: c.PublicOrigin + c.APIPath() + "/auth/google/callback",
 		}
 	}
-	a := &App{Metrics: metrics.New(pool), Moderation: &moderation.Service{Pool: pool, Queries: q}}
+	a := &App{Metrics: metrics.New(pool), Moderation: &moderation.Service{Pool: pool, Queries: q}, accounts: accounts}
 
 	var voice *speech.Service
 	if out.Synth == nil && c.TTSEnabled() {
@@ -91,7 +97,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 
 	admins := &admin.Service{Queries: q, Moderation: a.Moderation}
 
-	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil, AvatarsEnabled: out.Avatars != nil}
+	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil, AvatarsEnabled: out.Avatars != nil, PasswordResetEnabled: accounts.Mail != nil}
 	h := httpx.Handler
 
 	const health = "/healthz"
@@ -119,6 +125,8 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 		r.Get("/auth/username-availability", h(accounts.Availability))
 		r.Post("/auth/register", h(accounts.Register))
 		r.Post("/auth/login", h(accounts.Login))
+		r.Post("/auth/password/forgot", h(accounts.ForgotPassword))
+		r.Post("/auth/password/reset", h(accounts.UseResetLink))
 		r.Post("/auth/logout", h(accounts.Logout))
 		r.Get("/auth/google", accounts.StartGoogle)
 		r.Get("/auth/google/callback", accounts.GoogleCallback)
@@ -156,6 +164,9 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	a.Handler = root
 	return a, nil
 }
+
+// Finish waits for emails that are still being sent. Call it after the server has stopped.
+func (a *App) Finish() { a.accounts.Finish() }
 
 // countVisitor tells people apart by their sign-in, or else by network and browser. The Worker's own calls have no browser.
 func (a *App) countVisitor(next http.Handler) http.Handler {

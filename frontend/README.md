@@ -60,7 +60,7 @@ Khác với Worker: khi dán link `/u/...` lên mạng xã hội, bản xem trư
 
 ## Kiểm thử trên trình duyệt
 
-`e2e/` thử đăng ký, đăng nhập, đăng xuất và chuyển tài khoản bằng Chrome trên máy, với API, Worker và một trang giả làm Google. Cần Go, Chrome và một Postgres 18 trống:
+`e2e/` thử đăng ký, đăng nhập, đăng xuất và chuyển tài khoản bằng Chrome trên máy, với API, Worker và hai trang giả làm Google và Resend. Cần Go, Chrome và một Postgres 18 trống:
 
 ```sh
 podman run -d --name dear2027-e2e-pg -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD=dev docker.io/library/postgres:18.7-alpine

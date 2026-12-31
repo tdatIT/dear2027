@@ -204,6 +204,15 @@ func (q *Queries) PurgeBlocks(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const purgePasswordResets = `-- name: PurgePasswordResets :exec
+DELETE FROM password_resets WHERE expires_at <= now()
+`
+
+func (q *Queries) PurgePasswordResets(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, purgePasswordResets)
+	return err
+}
+
 const purgeRateLimits = `-- name: PurgeRateLimits :exec
 DELETE FROM rate_limits WHERE expires_at <= now()
 `

@@ -51,6 +51,8 @@ services:
       R2_AUDIO_BUCKET: ${R2_AUDIO_BUCKET:-}
       # Profile pictures: the Worker keeps them in its R2 bucket, so no key is needed here
       AVATAR_STORE_URL: ${PUBLIC_ORIGIN:?}${BASE_PATH:-/dear2027}/avatar
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       METRICS_USERNAME: ${METRICS_USERNAME:-}
       METRICS_PASSWORD: ${METRICS_PASSWORD:-}
     volumes: ["./secrets:/secrets:ro"]
