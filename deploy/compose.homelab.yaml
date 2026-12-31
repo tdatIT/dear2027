@@ -1,0 +1,30 @@
+# Homelab: a shared server that runs Podman and already has Traefik on port 443.
+# Used on top of compose.yaml through COMPOSE_FILE in .env. See DEPLOY.md, "Homelab".
+services:
+  db:
+    restart: always # podman-restart brings back only `always` after a reboot
+
+  api:
+    restart: always
+    pull_policy: never # the image is built elsewhere and loaded with `podman load`
+    cpu_shares: 256
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-iotlab}
+      - traefik.http.routers.dear2027-api.rule=Host(`${API_HOST:?}`) && PathPrefix(`${BASE_PATH:-/dear2027}/api/`)
+      - traefik.http.routers.dear2027-api.entrypoints=websecure
+      - traefik.http.routers.dear2027-api.tls.certresolver=${TRAEFIK_RESOLVER:-leprod}
+      - traefik.http.services.dear2027-api.loadbalancer.server.port=8080
+
+  # Traefik takes its place
+  caddy:
+    profiles: [caddy]
+
+  backup:
+    restart: always
+
+networks:
+  proxy:
+    name: ${TRAEFIK_NETWORK:-iotlab}
+    external: true

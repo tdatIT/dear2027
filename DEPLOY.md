@@ -25,6 +25,23 @@ Với Google, điền đúng Authorized redirect URI này, và chuyển app sang
 https://game.4tlab.com/dear2027/api/v1/auth/google/callback
 ```
 
+## Homelab (đang dùng)
+
+Droplet `homelab-ubuntu` chạy Podman và đã có Traefik giữ cổng 80/443 cho các dịch vụ khác, nên bỏ qua bước 1 và Caddy. `deploy/compose.homelab.yaml` cho API đi qua Traefik đó, và Traefik tự lấy chứng chỉ Let's Encrypt.
+
+- Bản ghi `A` `dear2027-api` trỏ tới Homelab, để DNS only như `lt-api`. API vẫn từ chối mọi lượt gọi không có `PROXY_SECRET`.
+- Đừng đổi SSL của cả zone sang Full (strict): `iot.4tlab.com` đang dùng chứng chỉ staging nên sẽ hỏng.
+- File nằm ở `/root/dear2027`. Trong `.env`, đặt `API_IMAGE=localhost/dear2027-api:latest` và `COMPOSE_FILE=compose.yaml:compose.homelab.yaml`.
+
+Cập nhật backend, chạy trên máy của bạn:
+
+```sh
+podman build --platform linux/amd64 -t localhost/dear2027-api:latest backend
+podman save -o dear2027-api.tar localhost/dear2027-api:latest
+scp dear2027-api.tar root@IP_HOMELAB:/root/dear2027/
+ssh root@IP_HOMELAB "cd /root/dear2027 && podman load -i dear2027-api.tar && rm dear2027-api.tar && docker compose up -d --force-recreate api"
+```
+
 ## 1. VPS
 
 1. Tạo Droplet Ubuntu LTS, 1 GB RAM, Singapore, đăng nhập bằng khóa SSH. Cài Docker Engine kèm Compose theo [hướng dẫn của Docker](https://docs.docker.com/engine/install/ubuntu/).
