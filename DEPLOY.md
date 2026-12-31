@@ -137,3 +137,4 @@ docker compose exec api /dear2027 reports remove 12           # xóa tin
 - **Hạn mức Worker:** mỗi lượt gọi API đi qua Worker, nên tính vào 100.000 lượt mỗi ngày của gói miễn phí.
 - **Chung tên miền với loto:** trình duyệt coi hai trang là một nguồn. Lỗi XSS ở trang loto có thể thao tác thay người đang đăng nhập Dear2027. `Path` của cookie không chặn được việc này; tách sang subdomain riêng mới chặn được.
 - **Chặn người gửi kéo dài tối đa 30 ngày,** vì mã kỹ thuật của người gửi bị xóa sau 30 ngày như thiết kế đã hứa.
+- **Giới hạn gửi tin:** mỗi mạng gửi được 30 tin mỗi giờ cho một hộp thư và 120 tin mỗi giờ tổng cộng. Một lớp học chung Wi-Fi có thể chạm mức này. Đổi số trong `backend/internal/message/message.go`.
