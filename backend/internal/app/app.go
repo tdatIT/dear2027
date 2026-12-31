@@ -1,0 +1,142 @@
+// Package app connects the packages into one HTTP server.
+package app
+
+import (
+	"cmp"
+	"context"
+	"log/slog"
+	"net/http"
+	"runtime/debug"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/tdatIT/dear2027/backend/internal/account"
+	"github.com/tdatIT/dear2027/backend/internal/api"
+	"github.com/tdatIT/dear2027/backend/internal/captcha"
+	"github.com/tdatIT/dear2027/backend/internal/config"
+	"github.com/tdatIT/dear2027/backend/internal/httpx"
+	"github.com/tdatIT/dear2027/backend/internal/message"
+	"github.com/tdatIT/dear2027/backend/internal/moderation"
+	"github.com/tdatIT/dear2027/backend/internal/profile"
+	"github.com/tdatIT/dear2027/backend/internal/ratelimit"
+	"github.com/tdatIT/dear2027/backend/internal/security"
+	"github.com/tdatIT/dear2027/backend/internal/speech"
+	"github.com/tdatIT/dear2027/backend/internal/store"
+)
+
+// Outside replaces the services on the internet in tests. Empty fields mean the real ones.
+type Outside struct {
+	TurnstileURL string
+	GoogleIssuer string
+	Synth        speech.Synthesizer
+	Files        speech.Files
+}
+
+type App struct {
+	http.Handler
+	Moderation *moderation.Service
+	Files      moderation.Files // nil when audio is not configured
+}
+
+func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
+	q := store.New(pool)
+	limiter := ratelimit.New(q)
+	hasher := security.NewHasher(c.AppSecret)
+	turnstile := &captcha.Turnstile{Secret: c.TurnstileSecret, URL: out.TurnstileURL}
+
+	accounts := &account.Service{
+		Config: c, Pool: pool, Queries: q, Limiter: limiter, Captcha: turnstile,
+		Passwords: security.NewPasswords(2), Hasher: hasher,
+	}
+	if c.GoogleEnabled() {
+		accounts.Google = &account.Google{
+			Issuer: cmp.Or(out.GoogleIssuer, "https://accounts.google.com"), ClientID: c.GoogleClientID, ClientSecret: c.GoogleClientSecret,
+			RedirectURL: c.PublicOrigin + c.APIPath() + "/auth/google/callback",
+		}
+	}
+	a := &App{Moderation: &moderation.Service{Pool: pool, Queries: q}}
+
+	var voice *speech.Service
+	if out.Synth == nil && c.TTSEnabled() {
+		synth, err := speech.NewGoogle(c.TTSCredentialsFile, c.TTSVoice)
+		if err != nil {
+			return nil, err
+		}
+		files, err := speech.NewR2(c.R2Endpoint, c.R2AccessKey, c.R2SecretKey, c.R2Bucket, true)
+		if err != nil {
+			return nil, err
+		}
+		out.Synth, out.Files = synth, files
+	}
+	if out.Synth != nil {
+		voice = &speech.Service{
+			Queries: q, Limiter: limiter, Hasher: hasher, Voice: c.TTSVoice, Synth: out.Synth, Files: out.Files,
+			DailyPerUser: c.TTSDailyPerUser, MonthlyChars: c.TTSMonthlyChars,
+		}
+		a.Files = out.Files
+	}
+	profiles := &profile.Service{Queries: q, Public: q, View: accounts.View}
+	messages := &message.Service{Config: c, Queries: q, Limiter: limiter, Captcha: turnstile, Hasher: hasher, Speech: voice}
+
+	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil}
+	h := httpx.Handler
+
+	root := chi.NewRouter()
+	root.Use(recoverer)
+	root.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		if err := pool.Ping(r.Context()); err != nil {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
+	root.Route(c.APIPath(), func(r chi.Router) {
+		r.Use(httpx.Headers, httpx.ViaProxy(c.ProxySecret), httpx.SameOrigin(c.PublicOrigin))
+		missing := h(func(http.ResponseWriter, *http.Request) error { return httpx.NotFound() })
+		r.NotFound(missing)
+		r.MethodNotAllowed(missing)
+
+		r.Get("/config", h(func(w http.ResponseWriter, r *http.Request) error { return httpx.JSON(w, http.StatusOK, settings) }))
+		r.Get("/auth/username-availability", h(accounts.Availability))
+		r.Post("/auth/register", h(accounts.Register))
+		r.Post("/auth/login", h(accounts.Login))
+		r.Post("/auth/reset", h(accounts.Reset))
+		r.Post("/auth/logout", h(accounts.Logout))
+		r.Get("/auth/google", accounts.StartGoogle)
+		r.Get("/auth/google/callback", accounts.GoogleCallback)
+
+		r.Get("/profiles/{slug}", h(profiles.Get))
+		r.Get("/profiles/{slug}/messages", h(profiles.Messages))
+		r.Post("/profiles/{slug}/messages", h(messages.Send))
+
+		r.Group(func(r chi.Router) {
+			r.Use(accounts.Required)
+			r.Get("/me", h(accounts.Me))
+			r.Delete("/me", h(accounts.Delete))
+			r.Patch("/me/profile", h(profiles.Update))
+			r.Get("/me/messages", h(messages.List))
+			r.Patch("/me/messages/{id}", h(messages.SetPublic))
+			r.Delete("/me/messages/{id}", h(messages.Delete))
+			r.Put("/me/messages/{id}/answer", h(messages.Answer))
+			r.Post("/me/messages/{id}/audio", h(messages.Audio))
+			r.Post("/me/messages/{id}/block", h(a.Moderation.Block))
+			r.Delete("/me/messages/{id}/block", h(a.Moderation.Unblock))
+			r.Post("/me/messages/{id}/report", h(a.Moderation.Report))
+		})
+	})
+	a.Handler = root
+	return a, nil
+}
+
+func recoverer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if p := recover(); p != nil {
+				slog.ErrorContext(context.WithoutCancel(r.Context()), "panic", "value", p, "stack", string(debug.Stack()))
+				w.WriteHeader(http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}

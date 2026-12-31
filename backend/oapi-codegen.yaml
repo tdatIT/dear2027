@@ -1,0 +1,12 @@
+package: api
+output: internal/api/types.gen.go
+generate:
+  models: true
+output-options:
+  skip-prune: true
+  type-mapping:
+    string:
+      formats:
+        uuid: { type: string }
+        uri: { type: string }
+        password: { type: string }

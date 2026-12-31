@@ -1,0 +1,20 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/store/migrations
+    queries: internal/store/queries
+    gen:
+      go:
+        package: store
+        out: internal/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        omit_unused_structs: true
+        overrides:
+          - { db_type: uuid, go_type: string }
+          - { db_type: uuid, go_type: { type: string, pointer: true }, nullable: true }
+          - { db_type: timestamptz, go_type: time.Time }
+          - { db_type: timestamptz, go_type: { import: time, type: Time, pointer: true }, nullable: true }
+          - { column: inbox.reported, go_type: bool }
+          - { column: inbox.visible, go_type: bool }
+          - { column: inbox.blocked, go_type: bool }
