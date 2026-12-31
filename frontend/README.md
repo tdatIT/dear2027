@@ -40,3 +40,20 @@ Khi `../openapi.yaml` đổi, chạy `npm run gen:api`. Ảnh xem trước link 
 Lượt mở file tĩnh không tính phí. Lượt gọi API và lượt mở link `/u/...` đi qua Worker, nên tính vào hạn mức 100.000 lượt mỗi ngày của gói Free.
 
 Site key Turnstile, đăng nhập Google và giọng đọc được bật ở backend. Frontend đọc các lựa chọn này từ `GET /config`, không cần build lại.
+
+## Docker
+
+Dùng khi muốn chạy web trên VPS thay cho Cloudflare Workers. Image gồm file tĩnh và Caddy, nghe ở cổng 8080, phục vụ tại `/dear2027/`.
+
+```sh
+docker build -t dear2027-web .
+docker run --rm -p 8081:8080 -e API_UPSTREAM=host.docker.internal:8080 dear2027-web
+```
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `API_UPSTREAM` | `api:8080` | Địa chỉ backend |
+| `PROXY_SECRET` | trống | Phải giống `PROXY_SECRET` của backend khi chạy production |
+| `TRUSTED_PROXIES` | `127.0.0.1/32` | Dải IP của proxy đứng trước, để lấy đúng IP người dùng. Thiếu giá trị này thì backend tính giới hạn lượt gửi theo IP của proxy, tức là gộp chung mọi người. |
+
+Khác với Worker: khi dán link `/u/...` lên mạng xã hội, bản xem trước không có tên chủ hộp thư. Image không tự lo HTTPS, cần một proxy có HTTPS đứng trước.
