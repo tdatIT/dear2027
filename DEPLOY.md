@@ -1,0 +1,139 @@
+# Đưa Dear2027 lên mạng
+
+```
+Trình duyệt -> game.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
+                                             | /dear2027/api/*
+                                             v
+                         dear2027-api.4tlab.com -> VPS DigitalOcean: Caddy -> Go -> Postgres
+```
+
+`game.4tlab.com` đang là tên miền riêng của project Pages loto. Worker chỉ nhận phần `/dear2027*`, phần còn lại giữ nguyên. Đừng đổi bản ghi DNS `game`.
+
+## Cần chuẩn bị
+
+| Thứ | Bắt buộc? | Lấy ở đâu |
+| --- | --- | --- |
+| Turnstile site key và secret | Có, thiếu thì backend không khởi động | Cloudflare > Turnstile, thêm hostname `game.4tlab.com` |
+| Google client ID và secret | Không, thiếu thì nút Google ẩn | Google Cloud > Google Auth Platform > Clients, loại Web application |
+| Khóa service account cho TTS | Không, thiếu thì dùng giọng của máy | Google Cloud, bật Cloud Text-to-Speech API |
+| R2: bucket giọng đọc | Chỉ khi dùng TTS | Cloudflare > R2 |
+| R2: bucket sao lưu | Nên có trước khi mở cho mọi người | Cloudflare > R2 |
+
+Với Google, điền đúng Authorized redirect URI này, và chuyển app sang trạng thái In production:
+
+```
+https://game.4tlab.com/dear2027/api/v1/auth/google/callback
+```
+
+## 1. VPS
+
+1. Tạo Droplet Ubuntu LTS, 1 GB RAM, Singapore, đăng nhập bằng khóa SSH. Cài Docker Engine kèm Compose theo [hướng dẫn của Docker](https://docs.docker.com/engine/install/ubuntu/).
+2. Bật 1 GB swap:
+   ```sh
+   fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+   ```
+3. Tạo Cloud Firewall trong trang DigitalOcean và gắn vào Droplet: cổng 443 chỉ nhận từ [dải IP của Cloudflare](https://www.cloudflare.com/ips/), cổng 22 chỉ nhận từ IP của bạn. Dùng firewall của DigitalOcean, không dựa vào `ufw`, vì Docker mở cổng vượt qua `ufw`.
+
+## 2. Cloudflare DNS và chứng chỉ
+
+1. Thêm bản ghi `A` tên `dear2027-api` trỏ tới IP của VPS, bật Proxied.
+2. SSL/TLS > Origin Server > Create Certificate cho `dear2027-api.4tlab.com`.
+3. Chế độ SSL phải là Full (strict) với `dear2027-api.4tlab.com`. Nếu không muốn đổi cho cả zone, tạo một Configuration Rule chỉ cho hostname này.
+
+## 3. Bản build backend
+
+VPS 1 GB không nên tự build. Chọn một cách:
+
+- **GitHub Actions:** đẩy repo lên GitHub. `.github/workflows/backend.yml` tự kiểm thử rồi đẩy image lên `ghcr.io/tdatit/dear2027-api`. Package để private thì VPS cần `docker login ghcr.io`.
+- **Từ máy của bạn (PowerShell):**
+  ```powershell
+  podman build --platform linux/amd64 -t ghcr.io/tdatit/dear2027-api:latest backend
+  podman save -o dear2027-api.tar ghcr.io/tdatit/dear2027-api:latest
+  scp dear2027-api.tar root@IP_VPS:/root/
+  ssh root@IP_VPS docker load -i /root/dear2027-api.tar
+  ```
+
+## 4. Chạy backend
+
+```sh
+scp -r deploy root@IP_VPS:/opt/dear2027      # chạy trên máy của bạn
+cd /opt/dear2027                             # từ đây là trên VPS
+cp .env.example .env && chmod 600 .env       # rồi điền .env
+```
+
+Đặt chứng chỉ ở bước 2 vào `secrets/origin.pem` và `secrets/origin.key`. Nếu dùng TTS, đặt khóa vào `secrets/tts.json` và chạy `chmod 644 secrets/tts.json`, vì backend không chạy bằng root.
+
+```sh
+docker compose up -d
+docker compose ps
+docker compose logs api
+```
+
+Backend tự tạo bảng khi khởi động. Cất một bản `APP_SECRET` ở nơi khác: mất nó thì mọi mã khôi phục đã phát đều hỏng.
+
+## 5. Frontend
+
+Làm theo mục Deploy trong [`frontend/README.md`](frontend/README.md). `PROXY_SECRET` của Worker phải giống `PROXY_SECRET` trong `.env`; backend từ chối mọi lượt gọi không có giá trị này.
+
+## 6. Kiểm tra
+
+| Mở | Phải thấy |
+| --- | --- |
+| `https://game.4tlab.com/` | Trang loto như cũ |
+| `https://game.4tlab.com/dear2027/` | Màn chào mừng |
+| `https://game.4tlab.com/dear2027/api/v1/config` | JSON có `turnstile_site_key` của bạn |
+| `https://dear2027-api.4tlab.com/dear2027/api/v1/config` | `forbidden` |
+
+Sau đó đăng ký thử, gửi một tin từ điện thoại khác, rồi xóa tài khoản thử.
+
+## Giọng đọc
+
+Tạo bucket R2 riêng tư, token chỉ có quyền Object Read & Write trên bucket đó, rồi điền các biến `TTS_*` và `R2_*`. Bucket cần CORS để trang vẽ được sóng âm:
+
+```json
+[{ "AllowedOrigins": ["https://game.4tlab.com"], "AllowedMethods": ["GET"], "AllowedHeaders": ["range"], "MaxAgeSeconds": 3600 }]
+```
+
+Backend ngừng gọi Google khi hết `TTS_MONTHLY_CHARS` (mặc định 900.000, dưới mức miễn phí 1 triệu). Nên đặt thêm cảnh báo ngân sách trong Google Cloud.
+
+## Sao lưu
+
+1. Trên máy của bạn, chạy `age-keygen -o dear2027-backup.key` ([age](https://github.com/FiloSottile/age)). Giữ file này ngoài VPS; mất nó thì không mở được bản sao lưu nào.
+2. Trong `.env`: đặt `AGE_RECIPIENT` là dòng `age1...`, điền `R2_ENDPOINT` và các biến `R2_BACKUP_*`, đặt `COMPOSE_PROFILES=backup`.
+3. Chạy:
+   ```sh
+   docker compose up -d --build
+   docker compose exec backup backup now
+   docker compose exec backup backup list
+   ```
+
+Bản sao lưu chạy lúc 02:30 mỗi đêm và giữ 7 ngày. Dữ liệu người dùng đã xóa còn nằm trong bản sao lưu tối đa chừng đó, nên chính sách riêng tư cần nói rõ.
+
+Khôi phục, thử một lần trước ngày mở:
+
+```sh
+docker compose exec -T backup backup get TEN_FILE > copy.age          # trên VPS, rồi chép về máy
+age -d -i dear2027-backup.key copy.age > copy.dump                    # trên máy, rồi chép copy.dump lên VPS
+docker compose stop api
+docker compose exec db dropdb -U dear2027 --force dear2027
+docker compose exec db createdb -U dear2027 dear2027
+docker compose exec -T db pg_restore -U dear2027 --no-owner -d dear2027 < copy.dump
+docker compose start api
+```
+
+`dropdb` xóa toàn bộ dữ liệu hiện có. Chỉ chạy khi đã chắc `copy.dump` mở được: `pg_restore --list copy.dump`.
+
+## Việc hằng ngày
+
+```sh
+docker compose pull api && docker compose up -d api           # cập nhật
+docker compose exec api /dear2027 reports                     # các tin bị báo cáo
+docker compose exec api /dear2027 reports dismiss 12          # báo cáo không đúng, trả tin về riêng tư
+docker compose exec api /dear2027 reports remove 12           # xóa tin
+```
+
+## Nên biết
+
+- **Hạn mức Worker:** mỗi lượt gọi API đi qua Worker, nên tính vào 100.000 lượt mỗi ngày của gói miễn phí.
+- **Chung tên miền với loto:** trình duyệt coi hai trang là một nguồn. Lỗi XSS ở trang loto có thể thao tác thay người đang đăng nhập Dear2027. `Path` của cookie không chặn được việc này; tách sang subdomain riêng mới chặn được.
+- **Chặn người gửi kéo dài tối đa 30 ngày,** vì mã kỹ thuật của người gửi bị xóa sau 30 ngày như thiết kế đã hứa.

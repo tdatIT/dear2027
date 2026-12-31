@@ -1,0 +1,51 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, openapi.yaml, .github/workflows/backend.yml]
+  pull_request:
+    paths: [backend/**, openapi.yaml, .github/workflows/backend.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: backend/go.mod, cache-dependency-path: backend/go.sum }
+      - run: go vet ./...
+      - run: go test ./...
+        env: { TEST_DATABASE_URL: "postgres://postgres:test@127.0.0.1:5432/postgres" }
+
+  # The server has 1 GB of memory, so the image is built here and only downloaded there.
+  image:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/tdatit/dear2027-api:latest
+            ghcr.io/tdatit/dear2027-api:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
