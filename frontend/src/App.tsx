@@ -43,7 +43,7 @@ function Owner({ children }: { children: (me: Me) => ReactNode }) {
       </Shell>
     )
   if (!me) return <Navigate to="/dang-nhap" replace />
-  if (!me.profile.onboarded) return <Navigate to="/dang-ky?google=tiep" replace />
+  if (!me.profile.onboarded || !me.username) return <Navigate to="/dang-ky?google=tiep" replace />
   return children(me)
 }
 

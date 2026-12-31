@@ -186,7 +186,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, Email: in.Email, PasswordHash: hash, RecoveryHash: unusedRecoveryHash()})
 	})
 	if violated(err) != "" {
-		return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameTaken, "Username này đã có người dùng.")
+		return usernameTaken()
 	}
 	if err != nil {
 		return err
@@ -264,6 +264,50 @@ func (s *Service) checkPassword(ctx context.Context, u store.User, password stri
 		hash = *u.PasswordHash
 	}
 	return s.Passwords.Check(ctx, password, hash)
+}
+
+// ChooseUsername answers PUT /me/username. A Google account does this once; its link then uses the username.
+func (s *Service) ChooseUsername(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	var in api.UsernameChoice
+	if err := httpx.Decode(w, r, &in); err != nil {
+		return err
+	}
+	if !text.ValidUsername(in.Username) {
+		return httpx.Invalid(map[string]string{"username": usernameRule})
+	}
+	id := UserID(ctx)
+	if err := s.Limiter.Hit(ctx, ratelimit.Rule{Key: s.key("choose-username", id), Limit: 60, Per: time.Hour}); err != nil {
+		return err
+	}
+	var chosen int64
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) (err error) {
+		q := s.Queries.WithTx(tx)
+		chosen, err = q.ChooseUsername(ctx, store.ChooseUsernameParams{ID: id, Username: in.Username})
+		if err != nil || chosen == 0 {
+			return err
+		}
+		return q.UseUsernameAsSlug(ctx, store.UseUsernameAsSlugParams{UserID: id, Username: in.Username})
+	})
+	if violated(err) != "" {
+		return usernameTaken()
+	}
+	if err != nil {
+		return err
+	}
+	me, err := s.me(ctx, id)
+	if err != nil {
+		return err
+	}
+	// Asking again for the same one is fine: the first answer may have been lost on the way.
+	if chosen == 0 && (me.Username == nil || *me.Username != in.Username) {
+		return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameAlreadySet, "Tài khoản này đã có username.")
+	}
+	return httpx.JSON(w, http.StatusOK, me)
+}
+
+func usernameTaken() error {
+	return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameTaken, "Username này đã có người dùng.")
 }
 
 // Me answers GET /me.

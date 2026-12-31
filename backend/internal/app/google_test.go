@@ -123,6 +123,33 @@ func TestGoogle(t *testing.T) {
 	if me.Profile.Slug != slug || me.Profile.DisplayName != "Hoàng Yến" {
 		t.Fatalf("%+v", me.Profile)
 	}
+	// Without a username the account is asked to choose one, even after the wizard.
+	if got := w.person().signIn("login"); got != "/dang-ky?google=tiep" {
+		t.Fatal(got)
+	}
+	w.owner("minhanh")
+	choose := func(name string) answer { return p.do("PUT", "/me/username", map[string]any{"username": name}) }
+	choose("Yen").want(422, "validation_failed")
+	choose("minhanh").want(409, "username_taken")
+	choose("hoang.yen").want(200).into(&me)
+	if me.Login != "google" || me.Username != "hoang.yen" || me.Profile.Slug != "hoang.yen" {
+		t.Fatalf("%+v", me)
+	}
+	choose("hoang.yen").want(200)
+	choose("yen2027").want(409, "username_already_set")
+	for _, link := range []string{slug, "hoang.yen"} { // the shared link still opens the page and takes messages
+		var page profileView
+		w.person().do("GET", "/profiles/"+link, nil).want(200).into(&page)
+		if page.Slug != "hoang.yen" {
+			t.Fatal(link, page.Slug)
+		}
+		w.person().do("POST", "/profiles/"+link+"/messages", wish("a")).want(204)
+	}
+	if got := p.inbox(""); got.Counts.Wishes != 2 {
+		t.Fatalf("%+v", got.Counts)
+	}
+	w.person().do("POST", "/auth/register", registration("hoang.yen")).want(409, "username_taken")
+	w.person().do("POST", "/auth/login", map[string]any{"username": "hoang.yen", "password": ""}).want(401, "invalid_credentials")
 	if got := w.person().signIn("login"); got != "/hop-thu" {
 		t.Fatal(got)
 	}
@@ -140,6 +167,25 @@ func TestGoogle(t *testing.T) {
 	}
 	p.do("DELETE", "/me", map[string]any{}).want(204)
 	p.do("GET", "/me", nil).want(401)
+}
+
+// Choosing a username inside the wizard leaves no old link behind: nobody has seen it.
+func TestGoogleUsernameInWizard(t *testing.T) {
+	w := newWorld(t)
+	p := w.person()
+	p.signIn("login")
+	var me meView
+	p.do("GET", "/me", nil).want(200).into(&me)
+	first := me.Profile.Slug
+	p.do("PUT", "/me/username", map[string]any{"username": "anhnguyet"}).want(200)
+	p.do("PATCH", "/me/profile", map[string]any{"display_name": "Nguyệt", "onboarded": true}).want(200).into(&me.Profile)
+	if me.Profile.Slug != "anhnguyet" {
+		t.Fatal(me.Profile.Slug)
+	}
+	w.person().do("GET", "/profiles/"+first, nil).want(404, "not_found")
+	user, _ := w.owner("minhanh")
+	user.do("PUT", "/me/username", map[string]any{"username": "khac"}).want(409, "username_already_set")
+	w.person().do("PUT", "/me/username", map[string]any{"username": "khac"}).want(401, "unauthenticated")
 }
 
 func TestGoogleRefusals(t *testing.T) {

@@ -12,12 +12,12 @@ const msg = (n: number, kind: 'wish' | 'question', body: string, sender: string 
 let signedIn = qs.get('khach') === null && !/\/(dang-ky|dang-nhap)/.test(location.pathname) || qs.has('google')
 const me: Me = {
   login: qs.has('google') ? 'google' : 'username',
-  username: 'minhanh',
+  username: qs.has('google') ? undefined : 'minhanh',
   is_admin: qs.has('admin'),
   profile: {
     slug: 'minhanh', url: 'https://web.4tlab.com/dear2027/u/minhanh', display_name: 'Minh Anh',
     greeting: 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!', avatar_color: 'gold',
-    wishes_public: true, questions_public: false, onboarded: !qs.has('google'),
+    wishes_public: true, questions_public: false, onboarded: !qs.has('google') || qs.get('google') === 'cu',
   },
 }
 let messages: InboxMessage[] = qs.has('trong') ? [] : [
@@ -77,6 +77,11 @@ export async function mockFetch(request: Request): Promise<Response> {
   if (!signedIn) return fail(401, 'unauthenticated', 'Bạn cần đăng nhập.')
   if (key === 'GET /me') return json(me)
   if (key === 'DELETE /me') { signedIn = false; return none() }
+  if (key === 'PUT /me/username') {
+    me.username = body.username
+    Object.assign(me.profile, { slug: body.username, url: `https://web.4tlab.com/dear2027/u/${body.username}` })
+    return json(me)
+  }
   if (key === 'PATCH /me/profile') { Object.assign(me.profile, body); return json(me.profile) }
   if (key === 'DELETE /me/avatar') { delete me.profile.avatar_url; return json(me.profile) }
   if (key === 'GET /me/messages') {

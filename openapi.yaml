@@ -137,8 +137,8 @@ paths:
 
         | Result | Page |
         | --- | --- |
-        | New account | `/dang-ky?google=moi` (continue at the name step) |
-        | Existing account, wizard unfinished | `/dang-ky?google=tiep` |
+        | New account | `/dang-ky?google=moi` (choose a username and a name) |
+        | Existing account, wizard unfinished or no username yet | `/dang-ky?google=tiep` |
         | Existing account | `/hop-thu` |
         | Confirmed for deletion | `/cai-dat?google=da-xac-nhan` |
         | Cancelled at Google | `/dang-nhap?loi=google_cancelled` |
@@ -204,6 +204,36 @@ paths:
         '422': { $ref: '#/components/responses/Invalid' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /me/username:
+    put:
+      tags: [me]
+      security: [{ session: [] }]
+      operationId: chooseUsername
+      summary: Choose the username of a Google account, once
+      description: |
+        The username becomes the `slug` of the public link. A link from before keeps working. Sending the
+        same username again succeeds; another one gives `409 username_already_set`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsernameChoice' }
+      responses:
+        '200':
+          description: The account after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`username_taken` or `username_already_set`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /me/profile:
     patch:
       tags: [me]
@@ -211,8 +241,8 @@ paths:
       operationId: updateProfile
       summary: Change the profile and the two public switches
       description: |
-        Send only what changes. For a Google account, changing `display_name` also makes a new `slug`
-        while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
+        Send only what changes. For an account without a username, changing `display_name` also makes a
+        new `slug` while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
       requestBody:
         required: true
         content:
@@ -630,6 +660,7 @@ components:
         - reauth_required
         - not_found
         - username_taken
+        - username_already_set
         - message_reported
         - not_a_question
         - sender_unknown
@@ -715,6 +746,11 @@ components:
         password: { $ref: '#/components/schemas/Password' }
         display_name: { $ref: '#/components/schemas/DisplayName' }
         captcha_token: { type: string, maxLength: 2048 }
+    UsernameChoice:
+      type: object
+      required: [username]
+      properties:
+        username: { $ref: '#/components/schemas/Username' }
     LoginRequest:
       type: object
       required: [username, password]
@@ -735,7 +771,7 @@ components:
           enum: [username, google]
         username:
           type: string
-          description: Only for a username account
+          description: Missing until a Google account has chosen one
         is_admin: { type: boolean, description: 'May open the admin page' }
         profile: { $ref: '#/components/schemas/Profile' }
     NewAccount:
@@ -750,7 +786,7 @@ components:
       properties:
         slug:
           type: string
-          description: The username, or a name with a random tail for a Google account and for older accounts
+          description: The username, or a name with a random tail for an account that has not chosen a username
           example: minhanh
         url:
           type: string

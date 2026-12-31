@@ -10,6 +10,23 @@ import (
 	"time"
 )
 
+const chooseUsername = `-- name: ChooseUsername :execrows
+UPDATE users SET username = $1::text WHERE id = $2 AND username IS NULL
+`
+
+type ChooseUsernameParams struct {
+	Username string
+	ID       string
+}
+
+func (q *Queries) ChooseUsername(ctx context.Context, arg ChooseUsernameParams) (int64, error) {
+	result, err := q.db.Exec(ctx, chooseUsername, arg.Username, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO users (google_sub) VALUES ($1::text) RETURNING id
 `

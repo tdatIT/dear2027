@@ -9,6 +9,9 @@ RETURNING id;
 -- name: CreateGoogleUser :one
 INSERT INTO users (google_sub) VALUES (@google_sub::text) RETURNING id;
 
+-- name: ChooseUsername :execrows
+UPDATE users SET username = @username::text WHERE id = @id AND username IS NULL;
+
 -- name: GetUser :one
 SELECT * FROM users WHERE id = $1;
 

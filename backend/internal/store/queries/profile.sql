@@ -5,7 +5,12 @@ INSERT INTO profiles (user_id, slug, display_name) VALUES ($1, $2, $3);
 SELECT * FROM profiles WHERE user_id = $1;
 
 -- name: GetProfileBySlug :one
-SELECT * FROM profiles WHERE slug = $1;
+-- A shared old link wins over a new random one that happens to be the same.
+SELECT * FROM profiles WHERE slug = @slug::text OR old_slug = @slug::text ORDER BY (old_slug = @slug::text) DESC NULLS LAST LIMIT 1;
+
+-- name: UseUsernameAsSlug :exec
+-- The old link is kept only when its owner has seen it, which is after the wizard.
+UPDATE profiles SET old_slug = CASE WHEN onboarded THEN slug END, slug = @username::text WHERE user_id = @user_id;
 
 -- name: UpdateProfile :one
 UPDATE profiles SET

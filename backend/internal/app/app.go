@@ -123,6 +123,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			r.Use(accounts.Required)
 			r.Get("/me", h(accounts.Me))
 			r.Delete("/me", h(accounts.Delete))
+			r.Put("/me/username", h(accounts.ChooseUsername))
 			r.Patch("/me/profile", h(profiles.Update))
 			r.Put("/me/avatar", h(avatars.Upload))
 			r.Delete("/me/avatar", h(avatars.Remove))

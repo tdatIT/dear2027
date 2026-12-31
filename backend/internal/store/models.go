@@ -33,6 +33,7 @@ type Profile struct {
 	QuestionsPublic bool
 	Onboarded       bool
 	AvatarKey       *string
+	OldSlug         *string
 }
 
 type Session struct {

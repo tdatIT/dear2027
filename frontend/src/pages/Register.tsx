@@ -50,9 +50,9 @@ export default function Register() {
   const [params] = useSearchParams()
   const { data: config } = useConfig()
   const { data: me, isPending } = useMe()
-  // Tài khoản đã tạo nhưng chưa xong wizard (Google, hoặc tải lại trang giữa chừng) tiếp tục từ bước tên.
+  // Tài khoản đã tạo nhưng chưa xong wizard (Google, hoặc tải lại trang giữa chừng) thì đi tiếp, không tạo lại.
   const [resumed, setResumed] = useState(params.has('google'))
-  const [step, setStep] = useState<Step>(params.has('google') ? 'name' : 'username')
+  const [step, setStep] = useState<Step>('username')
   const [username, setUsername] = useState('')
   const [typedName, setName] = useState<string | null>(null)
   const [typedGreeting, setGreeting] = useState<string | null>(null)
@@ -71,10 +71,12 @@ export default function Register() {
   const color = pickedColor ?? profile?.avatar_color ?? 'gold'
 
   if (isPending) return <Blank theme="night" />
+  // Tài khoản Google chưa có username thì chọn ở bước đầu, kể cả khi đã xong wizard từ trước.
+  const choosing = !!me && !me.username
   if (step === 'username' && me) {
-    if (me.profile.onboarded) return <Navigate to="/hop-thu" replace />
-    setResumed(true)
-    setStep('name')
+    if (!choosing && me.profile.onboarded) return <Navigate to="/hop-thu" replace />
+    if (!resumed) setResumed(true)
+    if (!choosing) setStep('name')
   }
   if (resumed && !me) return <Navigate to="/dang-nhap" replace />
   if (resumed && step === 'name' && me?.profile.onboarded) return <Navigate to="/hop-thu" replace />
@@ -101,20 +103,27 @@ export default function Register() {
     cache.setProfile(await api.updateProfile({ display_name: name.trim() }))
     to('greeting')
   })
-  const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
+  const orTaken = (e: unknown) => {
+    if (!(e instanceof ApiError && e.code === 'username_taken')) throw e
+    check.forget()
+    setTaken(username)
+    to('username')
+  }
+  const chooseUsername = () => attempt(async () => {
+    const chosen = await api.chooseUsername(username).catch(orTaken)
+    if (!chosen) return
     try {
-      const r = await api.register({ username, email, password, display_name: name.trim(), captcha_token })
-      cache.signIn(r.me)
-      to('greeting')
-    } catch (e) {
-      if (e instanceof ApiError && e.code === 'username_taken') {
-        check.forget()
-        setTaken(username)
-        to('username')
-        return
-      }
-      throw e
+      chosen.profile = await api.updateProfile({ display_name: name.trim() })
+      if (!chosen.profile.onboarded) to('greeting')
+    } finally {
+      cache.signIn(chosen) // username đã lưu, nên lỗi ở bước đổi tên thì chỉ còn hỏi lại tên
     }
+  })
+  const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
+    const r = await api.register({ username, email, password, display_name: name.trim(), captcha_token }).catch(orTaken)
+    if (!r) return
+    cache.signIn(r.me)
+    to('greeting')
   })
   const saveGreeting = () => attempt(async () => {
     cache.setProfile(await api.updateProfile({ greeting: greeting.trim(), avatar_color: color }))
@@ -125,10 +134,10 @@ export default function Register() {
     to('share')
   })
 
-  const at = AT[step]
+  const at = choosing && step === 'username' ? 2 : AT[step]
   const afterAccount = at >= 3 || step === 'share'
   const back = {
-    username: () => go('/'),
+    username: choosing ? undefined : () => go('/'),
     name: undefined,
     password: () => to('username'),
     greeting: resumed ? () => to('name') : undefined, // vừa tạo tài khoản xong thì không quay lại bước mật khẩu
@@ -147,14 +156,18 @@ export default function Register() {
   )
 
   return (
-    <Shell theme={afterAccount ? 'day' : 'night'} level={step === 'username' ? 1 : 2} back={back} progress={step === 'share' ? undefined : { at, of: 4 }}>
+    <Shell theme={afterAccount ? 'day' : 'night'} level={step === 'username' ? 1 : 2} back={back} progress={step === 'share' || (choosing && profile?.onboarded) ? undefined : { at, of: 4 }}>
       {step === 'username' && (
         <section className="screen">
-          <Heading title="Chọn username và tên">Username để đăng nhập và làm link của bạn. Tên hiện trên trang nhận lời chúc.</Heading>
+          <Heading title="Chọn username và tên">
+            {!choosing ? 'Username để đăng nhập và làm link của bạn. Tên hiện trên trang nhận lời chúc.'
+              : profile?.onboarded ? 'Link của bạn sẽ dùng username này. Link cũ bạn đã gửi vẫn mở được.'
+                : 'Link của bạn dùng username này. Tên hiện trên trang nhận lời chúc.'}
+          </Heading>
           <Art kind="horse" />
-          <Panel gap={14} onSubmit={() => ready && checkUsername()}>
-            {canGoogle && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
-            {canGoogle && <Divider />}
+          <Panel gap={14} onSubmit={() => ready && (choosing ? chooseUsername() : checkUsername())}>
+            {canGoogle && !choosing && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
+            {canGoogle && !choosing && <Divider />}
             <UsernameField id="user" value={username} onText={setUsername} />
             {username !== '' && !usernameOk(username) && <Alert>Username dài 3 đến 49 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới, không bắt đầu hay kết thúc bằng dấu chấm.</Alert>}
             {check.checking && !isTaken && <p role="status" className="text-[15px]">Đang kiểm tra...</p>}

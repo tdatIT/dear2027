@@ -215,7 +215,7 @@ func (s *Service) enterGoogle(w http.ResponseWriter, r *http.Request, sub, name 
 		if err != nil {
 			return "", err
 		}
-		if !p.Onboarded {
+		if !p.Onboarded || u.Username == nil {
 			page = "/dang-ky?google=tiep"
 		}
 	}

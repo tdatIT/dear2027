@@ -115,8 +115,8 @@ export interface paths {
          *
          *     | Result | Page |
          *     | --- | --- |
-         *     | New account | `/dang-ky?google=moi` (continue at the name step) |
-         *     | Existing account, wizard unfinished | `/dang-ky?google=tiep` |
+         *     | New account | `/dang-ky?google=moi` (choose a username and a name) |
+         *     | Existing account, wizard unfinished or no username yet | `/dang-ky?google=tiep` |
          *     | Existing account | `/hop-thu` |
          *     | Confirmed for deletion | `/cai-dat?google=da-xac-nhan` |
          *     | Cancelled at Google | `/dang-nhap?loi=google_cancelled` |
@@ -176,6 +176,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/username": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the username of a Google account, once
+         * @description The username becomes the `slug` of the public link. A link from before keeps working. Sending the
+         *     same username again succeeds; another one gives `409 username_already_set`.
+         */
+        put: operations["chooseUsername"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -191,8 +212,8 @@ export interface paths {
         head?: never;
         /**
          * Change the profile and the two public switches
-         * @description Send only what changes. For a Google account, changing `display_name` also makes a new `slug`
-         *     while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
+         * @description Send only what changes. For an account without a username, changing `display_name` also makes a
+         *     new `slug` while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
          */
         patch: operations["updateProfile"];
         trace?: never;
@@ -470,7 +491,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
+        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "username_already_set" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
         Error: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -527,6 +548,9 @@ export interface components {
             display_name: components["schemas"]["DisplayName"];
             captcha_token: string;
         };
+        UsernameChoice: {
+            username: components["schemas"]["Username"];
+        };
         LoginRequest: {
             username: string;
             /** Format: password */
@@ -539,7 +563,7 @@ export interface components {
         Me: {
             /** @enum {string} */
             login: "username" | "google";
-            /** @description Only for a username account */
+            /** @description Missing until a Google account has chosen one */
             username?: string;
             /** @description May open the admin page */
             is_admin: boolean;
@@ -550,7 +574,7 @@ export interface components {
         };
         Profile: {
             /**
-             * @description The username, or a name with a random tail for a Google account and for older accounts
+             * @description The username, or a name with a random tail for an account that has not chosen a username
              * @example minhanh
              */
             slug: string;
@@ -983,6 +1007,43 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    chooseUsername: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsernameChoice"];
+            };
+        };
+        responses: {
+            /** @description The account after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description `username_taken` or `username_already_set` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             422: components["responses"]["Invalid"];
             429: components["responses"]["RateLimited"];
         };

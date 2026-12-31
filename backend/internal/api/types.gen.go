@@ -50,6 +50,7 @@ const (
 	ErrorCodeTtsFailed          ErrorCode = "tts_failed"
 	ErrorCodeTtsUnavailable     ErrorCode = "tts_unavailable"
 	ErrorCodeUnauthenticated    ErrorCode = "unauthenticated"
+	ErrorCodeUsernameAlreadySet ErrorCode = "username_already_set"
 	ErrorCodeUsernameTaken      ErrorCode = "username_taken"
 	ErrorCodeValidationFailed   ErrorCode = "validation_failed"
 )
@@ -90,6 +91,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeTtsUnavailable:
 		return true
 	case ErrorCodeUnauthenticated:
+		return true
+	case ErrorCodeUsernameAlreadySet:
 		return true
 	case ErrorCodeUsernameTaken:
 		return true
@@ -306,7 +309,7 @@ type Me struct {
 	Login   MeLogin `json:"login"`
 	Profile Profile `json:"profile"`
 
-	// Username Only for a username account
+	// Username Missing until a Google account has chosen one
 	Username *string `json:"username,omitempty"`
 }
 
@@ -363,7 +366,7 @@ type Profile struct {
 	Onboarded       bool `json:"onboarded"`
 	QuestionsPublic bool `json:"questions_public"`
 
-	// Slug The username, or a name with a random tail for a Google account and for older accounts
+	// Slug The username, or a name with a random tail for an account that has not chosen a username
 	//
 	// Example: minhanh
 	Slug string `json:"slug"`
@@ -474,6 +477,12 @@ type UsernameAvailability struct {
 	Suggestion *string `json:"suggestion,omitempty"`
 }
 
+// UsernameChoice defines model for UsernameChoice.
+type UsernameChoice struct {
+	// Username Example: minhanh
+	Username Username `json:"username"`
+}
+
 // Cursor defines model for Cursor.
 type Cursor = string
 
@@ -565,6 +574,9 @@ type ReportMessageJSONRequestBody = ReportRequest
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = ProfileUpdate
+
+// ChooseUsernameJSONRequestBody defines body for ChooseUsername for application/json ContentType.
+type ChooseUsernameJSONRequestBody = UsernameChoice
 
 // SendMessageJSONRequestBody defines body for SendMessage for application/json ContentType.
 type SendMessageJSONRequestBody = SendMessageRequest

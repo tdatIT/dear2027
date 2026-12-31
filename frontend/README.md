@@ -12,7 +12,7 @@ npm run dev        # http://localhost:5173/dear2027/ , gọi backend ở http://
 npm run dev:mock   # không cần backend, dùng dữ liệu giả
 ```
 
-Dữ liệu giả nhận thêm tham số trên URL: `?khach` (chưa đăng nhập), `?admin` (mở được `/quan-tri`), `?google` (tài khoản Google mới), `?trong` (hộp thư trống), `?tts` (giọng đọc bị lỗi), `?tts=cho` (giọng đọc đang chuẩn bị).
+Dữ liệu giả nhận thêm tham số trên URL: `?khach` (chưa đăng nhập), `?admin` (mở được `/quan-tri`), `?google` (tài khoản Google mới), `?google=cu` (tài khoản Google cũ chưa có username), `?trong` (hộp thư trống), `?tts` (giọng đọc bị lỗi), `?tts=cho` (giọng đọc đang chuẩn bị).
 
 Đổi địa chỉ backend khi dev bằng biến môi trường `API_PROXY`.
 

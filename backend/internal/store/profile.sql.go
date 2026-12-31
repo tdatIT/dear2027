@@ -25,7 +25,7 @@ func (q *Queries) CreateProfile(ctx context.Context, arg CreateProfileParams) er
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key FROM profiles WHERE user_id = $1
+SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key, old_slug FROM profiles WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error) {
@@ -41,14 +41,16 @@ func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error
 		&i.QuestionsPublic,
 		&i.Onboarded,
 		&i.AvatarKey,
+		&i.OldSlug,
 	)
 	return i, err
 }
 
 const getProfileBySlug = `-- name: GetProfileBySlug :one
-SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key FROM profiles WHERE slug = $1
+SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key, old_slug FROM profiles WHERE slug = $1::text OR old_slug = $1::text ORDER BY (old_slug = $1::text) DESC NULLS LAST LIMIT 1
 `
 
+// A shared old link wins over a new random one that happens to be the same.
 func (q *Queries) GetProfileBySlug(ctx context.Context, slug string) (Profile, error) {
 	row := q.db.QueryRow(ctx, getProfileBySlug, slug)
 	var i Profile
@@ -62,12 +64,13 @@ func (q *Queries) GetProfileBySlug(ctx context.Context, slug string) (Profile, e
 		&i.QuestionsPublic,
 		&i.Onboarded,
 		&i.AvatarKey,
+		&i.OldSlug,
 	)
 	return i, err
 }
 
 const setAvatar = `-- name: SetAvatar :one
-UPDATE profiles SET avatar_key = $1 WHERE user_id = $2 RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key
+UPDATE profiles SET avatar_key = $1 WHERE user_id = $2 RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key, old_slug
 `
 
 type SetAvatarParams struct {
@@ -89,6 +92,7 @@ func (q *Queries) SetAvatar(ctx context.Context, arg SetAvatarParams) (Profile, 
 		&i.QuestionsPublic,
 		&i.Onboarded,
 		&i.AvatarKey,
+		&i.OldSlug,
 	)
 	return i, err
 }
@@ -104,7 +108,7 @@ UPDATE profiles SET
     questions_public = coalesce($6, questions_public),
     onboarded        = onboarded OR $7::boolean
 WHERE user_id = $8
-RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key
+RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key, old_slug
 `
 
 type UpdateProfileParams struct {
@@ -140,6 +144,22 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (P
 		&i.QuestionsPublic,
 		&i.Onboarded,
 		&i.AvatarKey,
+		&i.OldSlug,
 	)
 	return i, err
+}
+
+const useUsernameAsSlug = `-- name: UseUsernameAsSlug :exec
+UPDATE profiles SET old_slug = CASE WHEN onboarded THEN slug END, slug = $1::text WHERE user_id = $2
+`
+
+type UseUsernameAsSlugParams struct {
+	Username string
+	UserID   string
+}
+
+// The old link is kept only when its owner has seen it, which is after the wizard.
+func (q *Queries) UseUsernameAsSlug(ctx context.Context, arg UseUsernameAsSlugParams) error {
+	_, err := q.db.Exec(ctx, useUsernameAsSlug, arg.Username, arg.UserID)
+	return err
 }
