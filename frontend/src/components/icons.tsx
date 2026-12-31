@@ -11,6 +11,7 @@ const line = (body: ReactNode) =>
 
 export const Arrow = line(<path d="M5 12h14M13 6l6 6-6 6" />)
 export const Back = line(<path d="M15 5l-7 7 7 7" />)
+export const Home = line(<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z" />)
 export const Check = line(<path d="M5 12.5l4.5 4.5L19 7.5" />)
 export const Close = line(<path d="M6 6l12 12M18 6L6 18" />)
 export const Link = line(<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.6-5.6L12 7.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.6 5.6L12 16.8" />)

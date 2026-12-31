@@ -6,7 +6,7 @@ import { useMe } from '../api/hooks'
 import type { MessageKind, PublicProfile } from '../api/types'
 import { Art } from '../components/Art'
 import { useCaptcha } from '../components/Captcha'
-import { Arrow, Heart, Mask, Person, Question, Send } from '../components/icons'
+import { Arrow, Heart, Home, Mask, Person, Question, Send } from '../components/icons'
 import { Blank, Shell } from '../components/Shell'
 import { Alert, Avatar, Field, Heading, Panel } from '../components/ui'
 import { oneLine } from '../lib/util'
@@ -133,8 +133,8 @@ function OwnProfile({ from }: { from: string }) {
   const { data: me, isPending } = useMe()
   if (isPending) return null
   return (
-    <RouterLink to={me ? '/hop-thu' : '/dang-ky'} state={{ from }} className="glass flex h-12 min-w-0 items-center rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap max-[359px]:px-3 max-[359px]:text-sm">
-      {me ? 'Hộp thư của tôi' : 'Tạo profile của tôi'}
+    <RouterLink to={me ? '/hop-thu' : '/dang-ky'} state={{ from }} className={`${me ? 'glass' : 'btn-pop'} flex h-12 items-center rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap max-[359px]:px-3 max-[359px]:text-sm`}>
+      {me ? 'Hộp thư' : 'Tạo profile'}<span className="whitespace-pre max-[409px]:hidden"> của tôi</span>
     </RouterLink>
   )
 }
@@ -223,9 +223,15 @@ export default function Sender() {
   if (step !== '') return <Navigate to={base} replace />
 
   const choice = 'glass flex min-h-[104px] w-full items-center gap-[18px] rounded-[30px] px-5 py-[18px] text-left'
+  const top = (
+    <div className="flex flex-none items-center gap-2.5 max-[359px]:-mr-2 max-[359px]:gap-2">
+      <RouterLink to="/" aria-label="Về trang chủ" title="Về trang chủ" className="glass round"><Home size={22} /></RouterLink>
+      <OwnProfile from={base} />
+    </div>
+  )
   const icon = 'surface flex size-14 flex-none items-center justify-center rounded-[20px]'
   return (
-    <Shell theme="night" level={1} hero start={<OwnProfile from={base} />}>
+    <Shell theme="night" level={1} hero start={top}>
       <section className="screen">
         <div className="flex flex-col gap-[18px]">
           <Avatar name={to} color={profile.avatar_color} src={profile.avatar_url} />
