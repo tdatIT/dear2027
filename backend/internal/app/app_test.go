@@ -472,6 +472,19 @@ func TestPaging(t *testing.T) {
 	must(t, w.pool.QueryRow(t.Context(), "SELECT id FROM messages WHERE body = '3'").Scan(&hidden))
 	w.person().do("GET", "/profiles/"+slug+"/messages?kind=wish&cursor="+hidden, nil).want(422, "invalid_cursor")
 	owner.do("GET", "/me/messages?limit=51", nil).want(422)
+
+	// The public page hides when a message arrived, so it must not hand out the real id, which holds that time.
+	private := map[string]bool{}
+	for _, m := range owner.inbox("").Items {
+		private[m.ID] = true
+	}
+	page := w.person().public(slug, "wish")
+	for _, m := range page.Items {
+		if private[m.ID] {
+			t.Fatal("the public page shows an inbox id")
+		}
+	}
+	w.person().do("GET", "/profiles/"+slug+"/messages?kind=wish&cursor="+owner.inbox("").Items[0].ID, nil).want(422, "invalid_cursor")
 }
 
 func TestAudio(t *testing.T) {

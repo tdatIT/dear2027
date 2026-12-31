@@ -84,7 +84,7 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 	}
 	a.Moderation.Avatars = out.Avatars
 	avatars := &avatar.Service{Queries: q, Limiter: limiter, Hasher: hasher, Files: out.Avatars, View: accounts.View}
-	profiles := &profile.Service{Queries: q, Public: q, View: accounts.View, Avatar: c.AvatarURL}
+	profiles := &profile.Service{Queries: q, Public: q, Hasher: hasher, View: accounts.View, Avatar: c.AvatarURL}
 	messages := &message.Service{Config: c, Queries: q, Limiter: limiter, Captcha: turnstile, Hasher: hasher, Speech: voice}
 
 	admins := &admin.Service{Queries: q, Moderation: a.Moderation}
@@ -138,8 +138,8 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(admins.Required)
 				r.Get("/overview", h(admins.Overview))
-				r.Post("/reports/{number}/dismiss", h(admins.Dismiss))
-				r.Delete("/reports/{number}/message", h(admins.Remove))
+				r.Post("/reports/{id}/dismiss", h(admins.Dismiss))
+				r.Delete("/reports/{id}/message", h(admins.Remove))
 			})
 		})
 	})

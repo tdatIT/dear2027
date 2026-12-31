@@ -350,12 +350,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/reports/{number}/dismiss": {
+    "/admin/reports/{id}/dismiss": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                number: components["parameters"]["ReportNumber"];
+                id: components["parameters"]["ReportId"];
             };
             cookie?: never;
         };
@@ -369,12 +369,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/reports/{number}/message": {
+    "/admin/reports/{id}/message": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                number: components["parameters"]["ReportNumber"];
+                id: components["parameters"]["ReportId"];
             };
             cookie?: never;
         };
@@ -617,7 +617,10 @@ export interface components {
             };
         };
         PublicMessage: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Only for this page and its cursor. It is not the id in the inbox, because that one tells when the message was sent.
+             */
             id: string;
             kind: components["schemas"]["MessageKind"];
             body: string;
@@ -659,10 +662,10 @@ export interface components {
         };
         OpenReport: {
             /**
-             * Format: int64
-             * @description The number that the `reports` command uses
+             * Format: uuid
+             * @description The id that the `reports` command uses
              */
-            id: number;
+            id: string;
             reason: components["schemas"]["ReportReason"];
             /** @description From the person who reported it, may be empty */
             note: string;
@@ -756,7 +759,7 @@ export interface components {
     };
     parameters: {
         MessageId: string;
-        ReportNumber: number;
+        ReportId: string;
         Slug: string;
         /** @description `next_cursor` of the previous page. If it is no longer valid: `422 invalid_cursor`, start over. */
         Cursor: string;
@@ -1261,7 +1264,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                number: components["parameters"]["ReportNumber"];
+                id: components["parameters"]["ReportId"];
             };
             cookie?: never;
         };
@@ -1284,7 +1287,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                number: components["parameters"]["ReportNumber"];
+                id: components["parameters"]["ReportId"];
             };
             cookie?: never;
         };

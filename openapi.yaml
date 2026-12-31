@@ -421,9 +421,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
-  /admin/reports/{number}/dismiss:
+  /admin/reports/{id}/dismiss:
     parameters:
-      - { $ref: '#/components/parameters/ReportNumber' }
+      - { $ref: '#/components/parameters/ReportId' }
     post:
       tags: [admin]
       security: [{ session: [] }]
@@ -435,9 +435,9 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
-  /admin/reports/{number}/message:
+  /admin/reports/{id}/message:
     parameters:
-      - { $ref: '#/components/parameters/ReportNumber' }
+      - { $ref: '#/components/parameters/ReportId' }
     delete:
       tags: [admin]
       security: [{ session: [] }]
@@ -556,11 +556,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
-    ReportNumber:
-      name: number
+    ReportId:
+      name: id
       in: path
       required: true
-      schema: { type: integer, format: int64 }
+      schema: { type: string, format: uuid }
     Slug:
       name: slug
       in: path
@@ -825,7 +825,10 @@ components:
       type: object
       required: [id, kind, body, anonymous]
       properties:
-        id: { type: string, format: uuid }
+        id:
+          type: string
+          format: uuid
+          description: Only for this page and its cursor. It is not the id in the inbox, because that one tells when the message was sent.
         kind: { $ref: '#/components/schemas/MessageKind' }
         body: { type: string }
         anonymous: { type: boolean }
@@ -875,7 +878,7 @@ components:
       additionalProperties: false
       required: [id, reason, note, kind, body, reported_at]
       properties:
-        id: { type: integer, format: int64, description: 'The number that the `reports` command uses' }
+        id: { type: string, format: uuid, description: 'The id that the `reports` command uses' }
         reason: { $ref: '#/components/schemas/ReportReason' }
         note: { type: string, description: 'From the person who reported it, may be empty' }
         kind: { $ref: '#/components/schemas/MessageKind' }

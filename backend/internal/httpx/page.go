@@ -8,7 +8,7 @@ import (
 
 type Page struct {
 	Limit  int
-	Cursor string // id of the last message on the previous page
+	Cursor string // next_cursor of the previous page
 }
 
 func ParsePage(r *http.Request) (Page, error) {

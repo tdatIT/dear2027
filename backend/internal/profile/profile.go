@@ -15,6 +15,7 @@ import (
 	"github.com/tdatIT/dear2027/backend/internal/account"
 	"github.com/tdatIT/dear2027/backend/internal/api"
 	"github.com/tdatIT/dear2027/backend/internal/httpx"
+	"github.com/tdatIT/dear2027/backend/internal/security"
 	"github.com/tdatIT/dear2027/backend/internal/store"
 	"github.com/tdatIT/dear2027/backend/internal/text"
 )
@@ -30,6 +31,7 @@ type PublicReader interface {
 type Service struct {
 	Queries *store.Queries
 	Public  PublicReader
+	Hasher  security.Hasher
 	View    func(store.Profile) api.Profile
 	Avatar  func(key *string) *string // the public link of a stored picture
 }
@@ -122,7 +124,11 @@ func (s *Service) Messages(w http.ResponseWriter, r *http.Request) error {
 	arg := store.ListVisibleParams{ProfileID: p.UserID, Kind: kind, PageSize: int32(page.Limit + 1)}
 	if page.Cursor != "" {
 		// A message that is no longer visible is not a valid cursor: accepting it would tell a visitor it exists.
-		last, err := s.Public.GetInboxMessage(r.Context(), store.GetInboxMessageParams{ID: page.Cursor, ProfileID: p.UserID})
+		id, err := s.Hasher.ShowID(page.Cursor)
+		if err != nil {
+			return httpx.InvalidCursor()
+		}
+		last, err := s.Public.GetInboxMessage(r.Context(), store.GetInboxMessageParams{ID: id, ProfileID: p.UserID})
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && !last.Visible {
 			return httpx.InvalidCursor()
 		}
@@ -136,14 +142,21 @@ func (s *Service) Messages(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	out := api.PublicMessagePage{Items: []api.PublicMessage{}}
+	more := false
 	if len(rows) > page.Limit {
-		rows = rows[:page.Limit]
-		out.NextCursor = &rows[len(rows)-1].ID
+		rows, more = rows[:page.Limit], true
 	}
 	for _, m := range rows {
+		id, err := s.Hasher.HideID(m.ID)
+		if err != nil {
+			return err
+		}
 		out.Items = append(out.Items, api.PublicMessage{
-			Id: m.ID, Kind: api.MessageKind(m.Kind), Body: m.Body, Anonymous: m.Anonymous, SenderName: m.SenderName, Answer: m.Answer,
+			Id: id, Kind: api.MessageKind(m.Kind), Body: m.Body, Anonymous: m.Anonymous, SenderName: m.SenderName, Answer: m.Answer,
 		})
+	}
+	if more {
+		out.NextCursor = &out.Items[len(out.Items)-1].Id
 	}
 	return httpx.JSON(w, http.StatusOK, out)
 }

@@ -29,8 +29,8 @@ let messages: InboxMessage[] = qs.has('trong') ? [] : [
 ]
 
 let reports: OpenReport[] = qs.has('trong') ? [] : [
-  { id: 12, reason: 'spam', note: '', kind: 'wish', body: 'Vay nhanh trong ngày, nhắn mình nhé.', reported_at: day(2) },
-  { id: 13, reason: 'harassment', note: 'Người này gửi nhiều lần rồi.', kind: 'question', body: 'Sao bạn lúc nào cũng khó ưa vậy?', reported_at: day(0) },
+  { id: '01a2cb00-0000-7000-8000-000000000012', reason: 'spam', note: '', kind: 'wish', body: 'Vay nhanh trong ngày, nhắn mình nhé.', reported_at: day(2) },
+  { id: '01a2cb00-0000-7000-8000-000000000013', reason: 'harassment', note: 'Người này gửi nhiều lần rồi.', kind: 'question', body: 'Sao bạn lúc nào cũng khó ưa vậy?', reported_at: day(0) },
 ]
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -94,7 +94,7 @@ export async function mockFetch(request: Request): Promise<Response> {
     })
   }
   if (path.startsWith('/admin/reports/')) {
-    reports = reports.filter((r) => r.id !== Number(path.split('/')[3]))
+    reports = reports.filter((r) => r.id !== path.split('/')[3])
     return none()
   }
   const [, messageId, action] = path.match(/^\/me\/messages\/([^/]+)\/?(\w*)$/) ?? []

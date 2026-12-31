@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -111,7 +111,7 @@ func reports(ctx context.Context, m *moderation.Service, args []string) error {
 			return err
 		}
 		for _, r := range rows {
-			fmt.Printf("#%d  %s  %s  %s\n  %q\n", r.ID, r.CreatedAt.Format(time.DateTime), r.Kind, r.Reason, r.Body)
+			fmt.Printf("%s  %s  %s  %s\n  %q\n", r.ID, r.CreatedAt.Format(time.DateTime), r.Kind, r.Reason, r.Body)
 			if r.Note != "" {
 				fmt.Printf("  note: %q\n", r.Note)
 			}
@@ -122,8 +122,8 @@ func reports(ctx context.Context, m *moderation.Service, args []string) error {
 	if len(args) != 2 {
 		return errors.New("use: reports dismiss <id> or reports remove <id>")
 	}
-	id, err := strconv.ParseInt(args[1], 10, 64)
-	if err != nil {
+	id := args[1]
+	if _, err := uuid.Parse(id); err != nil {
 		return err
 	}
 	switch args[0] {

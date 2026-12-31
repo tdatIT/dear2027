@@ -108,7 +108,7 @@ func (s *Service) Report(w http.ResponseWriter, r *http.Request) error {
 var ErrNoReport = errors.New("no open report with that id")
 
 // Dismiss closes a report that was not justified. The message stays private until its owner shows it again.
-func (s *Service) Dismiss(ctx context.Context, reportID int64) error {
+func (s *Service) Dismiss(ctx context.Context, reportID string) error {
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		id, err := q.DismissReport(ctx, reportID)
@@ -123,7 +123,7 @@ func (s *Service) Dismiss(ctx context.Context, reportID int64) error {
 }
 
 // Remove deletes the reported message itself.
-func (s *Service) Remove(ctx context.Context, reportID int64) error {
+func (s *Service) Remove(ctx context.Context, reportID string) error {
 	n, err := s.Queries.DeleteReportedMessage(ctx, reportID)
 	if err == nil && n == 0 {
 		err = ErrNoReport

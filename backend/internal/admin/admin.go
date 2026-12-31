@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strconv"
+	"uuid"
 
 	"github.com/go-chi/chi/v5"
 
@@ -56,22 +56,22 @@ func (s *Service) Overview(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, out)
 }
 
-// Dismiss answers POST /admin/reports/{number}/dismiss.
+// Dismiss answers POST /admin/reports/{id}/dismiss.
 func (s *Service) Dismiss(w http.ResponseWriter, r *http.Request) error {
 	return settle(w, r, s.Moderation.Dismiss)
 }
 
-// Remove answers DELETE /admin/reports/{number}/message.
+// Remove answers DELETE /admin/reports/{id}/message.
 func (s *Service) Remove(w http.ResponseWriter, r *http.Request) error {
 	return settle(w, r, s.Moderation.Remove)
 }
 
-func settle(w http.ResponseWriter, r *http.Request, work func(context.Context, int64) error) error {
-	id, err := strconv.ParseInt(chi.URLParam(r, "number"), 10, 64)
-	if err != nil {
+func settle(w http.ResponseWriter, r *http.Request, work func(context.Context, string) error) error {
+	id := chi.URLParam(r, "id")
+	if _, err := uuid.Parse(id); err != nil {
 		return httpx.NotFound()
 	}
-	err = work(r.Context(), id)
+	err := work(r.Context(), id)
 	if errors.Is(err, moderation.ErrNoReport) {
 		return httpx.NotFound()
 	}

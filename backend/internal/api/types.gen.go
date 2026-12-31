@@ -330,8 +330,8 @@ type NewAccount struct {
 type OpenReport struct {
 	Body string `json:"body"`
 
-	// Id The number that the `reports` command uses
-	Id   int64       `json:"id"`
+	// Id The id that the `reports` command uses
+	Id   string      `json:"id"`
 	Kind MessageKind `json:"kind"`
 
 	// Note From the person who reported it, may be empty
@@ -392,9 +392,11 @@ type ProfileUpdate struct {
 
 // PublicMessage defines model for PublicMessage.
 type PublicMessage struct {
-	Anonymous  bool        `json:"anonymous"`
-	Answer     *string     `json:"answer,omitempty"`
-	Body       string      `json:"body"`
+	Anonymous bool    `json:"anonymous"`
+	Answer    *string `json:"answer,omitempty"`
+	Body      string  `json:"body"`
+
+	// Id Only for this page and its cursor. It is not the id in the inbox, because that one tells when the message was sent.
 	Id         string      `json:"id"`
 	Kind       MessageKind `json:"kind"`
 	SenderName *string     `json:"sender_name,omitempty"`
@@ -481,8 +483,8 @@ type Limit = int
 // MessageId defines model for MessageId.
 type MessageId = string
 
-// ReportNumber defines model for ReportNumber.
-type ReportNumber = int64
+// ReportId defines model for ReportId.
+type ReportId = string
 
 // Slug Example: minhanh
 type Slug = string

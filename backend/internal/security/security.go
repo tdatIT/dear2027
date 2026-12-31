@@ -3,6 +3,8 @@ package security
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -11,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"uuid"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -149,4 +152,33 @@ func (h Hasher) Verify(signed string) (string, bool) {
 		return "", false
 	}
 	return string(value), true
+}
+
+// HideID turns an id into another one that says nothing about it; ShowID turns it back.
+// A UUID v7 holds the time it was made, and the public page does not tell when a message arrived.
+func (h Hasher) HideID(id string) (string, error) {
+	u, err := uuid.Parse(id)
+	if err != nil {
+		return "", err
+	}
+	h.idCipher().Encrypt(u[:], u[:])
+	return u.String(), nil
+}
+
+func (h Hasher) ShowID(hidden string) (string, error) {
+	u, err := uuid.Parse(hidden)
+	if err != nil {
+		return "", err
+	}
+	h.idCipher().Decrypt(u[:], u[:])
+	return u.String(), nil
+}
+
+// A UUID is exactly one AES block, and every id is different, so no mode or nonce is needed.
+func (h Hasher) idCipher() cipher.Block {
+	b, err := aes.NewCipher(h.Sum("public-id", ""))
+	if err != nil {
+		panic(err) // only for a wrong key length
+	}
+	return b
 }

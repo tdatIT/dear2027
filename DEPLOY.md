@@ -154,9 +154,9 @@ docker compose start api
 
 ```sh
 docker compose pull api && docker compose up -d api           # cập nhật
-docker compose exec api /dear2027 reports                     # các tin bị báo cáo
-docker compose exec api /dear2027 reports dismiss 12          # báo cáo không đúng, trả tin về riêng tư
-docker compose exec api /dear2027 reports remove 12           # xóa tin
+docker compose exec api /dear2027 reports                     # các tin bị báo cáo, mỗi tin có một ID
+docker compose exec api /dear2027 reports dismiss ID          # báo cáo không đúng, trả tin về riêng tư
+docker compose exec api /dear2027 reports remove ID           # xóa tin
 docker compose exec api /dear2027 admin password              # tạo tài khoản admin hoặc đổi mật khẩu, rồi in ra
 ```
 
