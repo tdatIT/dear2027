@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError, googleUrl, leave } from '../api/client'
 import { useCache, useConfig, useMe, useUsernameCheck } from '../api/hooks'
 import type { AvatarColor } from '../api/types'
@@ -48,6 +48,7 @@ export default function Register() {
   const go = useNavigate()
   const cache = useCache()
   const [params] = useSearchParams()
+  const from = (useLocation().state as { from?: string } | null)?.from
   const { data: config } = useConfig()
   const { data: me, isPending } = useMe()
   // An account that exists but has not finished the wizard (Google, or a reload half-way) carries on instead of registering again.
@@ -137,7 +138,7 @@ export default function Register() {
   const at = choosing && step === 'username' ? 2 : AT[step]
   const afterAccount = at >= 3 || step === 'share'
   const back = {
-    username: choosing ? undefined : () => go('/'),
+    username: choosing ? undefined : () => go(from ?? '/'),
     name: undefined,
     password: () => to('username'),
     greeting: resumed ? () => to('name') : undefined, // right after creating the account there is no way back to the password step

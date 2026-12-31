@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, Navigate, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { useMe } from '../api/hooks'
 import type { MessageKind, PublicProfile } from '../api/types'
 import { Art } from '../components/Art'
 import { useCaptcha } from '../components/Captcha'
@@ -127,6 +128,17 @@ function Wall({ profile, onWish }: { profile: PublicProfile; onWish: () => void 
   )
 }
 
+/** For visitors who came to look, not to send: straight to sign-up, or to their own inbox when signed in. */
+function OwnProfile({ from }: { from: string }) {
+  const { data: me, isPending } = useMe()
+  if (isPending) return null
+  return (
+    <RouterLink to={me ? '/hop-thu' : '/dang-ky'} state={{ from }} className="glass flex h-12 min-w-0 items-center rounded-full px-4 text-[15px] font-extrabold whitespace-nowrap max-[359px]:px-3 max-[359px]:text-sm">
+      {me ? 'Hộp thư của tôi' : 'Tạo profile của tôi'}
+    </RouterLink>
+  )
+}
+
 export default function Sender() {
   const { slug = '', '*': step = '' } = useParams()
   const navigate = useNavigate()
@@ -213,9 +225,9 @@ export default function Sender() {
   const choice = 'glass flex min-h-[104px] w-full items-center gap-[18px] rounded-[30px] px-5 py-[18px] text-left'
   const icon = 'surface flex size-14 flex-none items-center justify-center rounded-[20px]'
   return (
-    <Shell theme="night" level={1} hero top="float">
+    <Shell theme="night" level={1} hero start={<OwnProfile from={base} />}>
       <section className="screen">
-        <div className="mt-10 flex flex-col gap-[18px] min-[700px]:mt-0">
+        <div className="flex flex-col gap-[18px]">
           <Avatar name={to} color={profile.avatar_color} src={profile.avatar_url} />
           <Heading title={`Gửi gì đó cho ${oneLine(to)} nhé?`}>{profile.greeting && `“${profile.greeting}”`}</Heading>
         </div>

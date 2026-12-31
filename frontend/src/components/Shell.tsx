@@ -16,6 +16,8 @@ interface Props {
   hero?: boolean
   burst?: boolean
   back?: () => void
+  /** Shown at the left of the top row. */
+  start?: ReactNode
   progress?: { at: number; of: number; unit?: string }
   /** 'bar': the top row. 'float': only two floating buttons in the corners. 'none': the screen places its own buttons. */
   top?: 'bar' | 'float' | 'none'
@@ -23,7 +25,7 @@ interface Props {
   children: ReactNode | ((controls: ReactNode) => ReactNode)
 }
 
-export function Shell({ theme, level = 0, hero, burst, back, progress, top = 'bar', fit, children }: Props) {
+export function Shell({ theme, level = 0, hero, burst, back, start, progress, top = 'bar', fit, children }: Props) {
   const { day, flip } = useTheme(theme)
   const [skyA, skyB] = NIGHTS[level]
   const [w1, w2, w3] = day && hero ? ['#FDE6BC', '#FAD3A6', '#F2A583'] : ['var(--w1)', 'var(--w2)', 'var(--w3)']
@@ -68,6 +70,7 @@ export function Shell({ theme, level = 0, hero, burst, back, progress, top = 'ba
                 <Back />
               </button>
             )}
+            {start}
             {progress && (
               <>
                 <div role="img" aria-label={`${progress.unit ?? 'Bước'} ${progress.at} trên ${progress.of}`} className="flex flex-1 gap-1.5">
