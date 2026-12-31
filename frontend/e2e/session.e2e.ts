@@ -258,7 +258,6 @@ test('a forgotten password: the link from the email sets a new one, once', async
   await p.goto('dang-nhap')
   await p.getByRole('button', { name: 'Quên mật khẩu?' }).click()
   await expect(p.getByRole('heading', { name: 'Quên mật khẩu?' })).toBeVisible()
-  await p.getByLabel('Username', { exact: true }).fill(username)
   await p.getByLabel('Email').fill(`${username}@example.com`)
   await p.getByRole('checkbox').click()
   await p.getByRole('button', { name: 'Gửi link cho tôi' }).click()

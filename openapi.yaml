@@ -126,16 +126,16 @@ paths:
       summary: Ask for a link that sets a new password
       description: |
         The link goes to the email given at registration and opens `/dat-lai-mat-khau#<token>` in the web app. It
-        works once, for 30 minutes. The answer is always the same, so it does not tell whether the username
-        exists or the email matches. Google accounts have no password and get no email. `404` when
-        `password_reset_enabled` is false.
+        works once, for 30 minutes. Several accounts can share an email: one message then has the username and
+        the link of each. The answer is always the same, so it does not tell whether the email belongs to an
+        account. Google accounts have no password and get no email. `404` when `password_reset_enabled` is false.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
       responses:
-        '204': { description: 'Accepted. An email is on its way if the two belong together.' }
+        '204': { description: 'Accepted. An email is on its way if an account uses the address.' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Invalid' }
@@ -833,9 +833,8 @@ components:
         password: { type: string, format: password, maxLength: 128 }
     ForgotPasswordRequest:
       type: object
-      required: [username, email, captcha_token]
+      required: [email, captcha_token]
       properties:
-        username: { type: string, maxLength: 49 }
         email: { type: string, maxLength: 254, description: The one given at registration. Letter case does not matter. }
         captcha_token: { type: string, maxLength: 2048 }
     ResetPasswordRequest:

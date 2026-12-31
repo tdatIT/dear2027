@@ -67,7 +67,7 @@ export const api = {
   register: (body: { username: string; email: string; password: string; display_name: string; captcha_token: string }) =>
     run(client.POST('/auth/register', { body })),
   login: (body: { username: string; password: string }) => run(client.POST('/auth/login', { body })),
-  forgotPassword: (body: { username: string; email: string; captcha_token: string }) => run(client.POST('/auth/password/forgot', { body })),
+  forgotPassword: (body: { email: string; captcha_token: string }) => run(client.POST('/auth/password/forgot', { body })),
   resetPassword: (body: { token: string; new_password: string }) => run(client.POST('/auth/password/reset', { body })),
   logout: () => run(client.POST('/auth/logout')),
   chooseUsername: (username: string) => run(client.PUT('/me/username', { body: { username } })),

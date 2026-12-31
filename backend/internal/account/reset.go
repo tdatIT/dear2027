@@ -6,6 +6,7 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,7 +28,7 @@ const (
 )
 
 // ForgotPassword answers POST /auth/password/forgot. The answer and its timing do not depend on whether the
-// account exists: everything about the account happens afterwards.
+// email belongs to an account: everything about accounts happens afterwards.
 func (s *Service) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	if s.Mail == nil {
@@ -37,21 +38,13 @@ func (s *Service) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.Decode(w, r, &in); err != nil {
 		return err
 	}
-	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
 	in.Email = strings.TrimSpace(in.Email)
-	bad := map[string]string{}
-	if !text.ValidUsername(in.Username) {
-		bad["username"] = "Bạn kiểm tra lại username nhé."
-	}
 	if !text.ValidEmail(in.Email) {
-		bad["email"] = "Bạn nhập email đúng dạng nhé, ví dụ ten@example.com."
-	}
-	if len(bad) > 0 {
-		return httpx.Invalid(bad)
+		return httpx.Invalid(map[string]string{"email": "Bạn nhập email đúng dạng nhé, ví dụ ten@example.com."})
 	}
 	err := s.Limiter.Hit(ctx,
 		s.byNet(ctx, "forgot-net", 20, time.Hour),
-		ratelimit.Rule{Key: s.key("forgot", in.Username+"\x00"+httpx.ClientNet(ctx)), Limit: 5, Per: time.Hour},
+		ratelimit.Rule{Key: s.key("forgot", strings.ToLower(in.Email)+"\x00"+httpx.ClientNet(ctx)), Limit: 5, Per: time.Hour},
 	)
 	if err != nil {
 		return err
@@ -62,7 +55,7 @@ func (s *Service) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 	s.sending.Go(func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)
 		defer cancel()
-		if err := s.sendResetLink(ctx, in.Username, in.Email); err != nil {
+		if err := s.sendResetLinks(ctx, in.Email); err != nil {
 			slog.ErrorContext(ctx, "password reset email not sent", "error", err)
 		}
 	})
@@ -73,57 +66,67 @@ func (s *Service) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 // Finish waits for emails that are still being sent.
 func (s *Service) Finish() { s.sending.Wait() }
 
-// sendResetLink does nothing when the two do not belong to one account with a password.
-func (s *Service) sendResetLink(ctx context.Context, username, email string) error {
-	u, err := s.Queries.GetUserByUsername(ctx, username)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
+// sendResetLinks sends one email with a link for each account that uses the address, or nothing without one.
+func (s *Service) sendResetLinks(ctx context.Context, email string) error {
+	users, err := s.Queries.ListResettableByEmail(ctx, email)
+	if err != nil || len(users) == 0 {
 		return err
 	}
-	if u.IsAdmin || u.GoogleSub != nil || u.Email == nil || !strings.EqualFold(*u.Email, email) {
-		return nil
-	}
 	err = s.Limiter.Hit(ctx,
-		ratelimit.Rule{Key: s.key("reset-mail", u.ID), Limit: 5, Per: time.Hour},
+		ratelimit.Rule{Key: s.key("reset-mail", strings.ToLower(email)), Limit: 5, Per: time.Hour},
 		ratelimit.Rule{Key: "reset-mails", Limit: dailyMails, Per: 24 * time.Hour},
 	)
 	if err != nil {
 		return err
 	}
-	token := security.Token()
-	id, err := s.Queries.CreatePasswordReset(ctx, store.CreatePasswordResetParams{
-		UserID: u.ID, TokenHash: security.HashToken(token), ExpiresAt: time.Now().Add(resetLife),
-	})
-	if err != nil {
-		return err
+	var key string
+	links := make([]resetLink, 0, len(users))
+	for _, u := range users {
+		token := security.Token()
+		id, err := s.Queries.CreatePasswordReset(ctx, store.CreatePasswordResetParams{
+			UserID: u.ID, TokenHash: security.HashToken(token), ExpiresAt: time.Now().Add(resetLife),
+		})
+		if err != nil {
+			return err
+		}
+		key = "password-reset-" + id
+		// Browsers keep the part after # to themselves, so the token reaches no server log on the way.
+		links = append(links, resetLink{username: u.Username, url: s.Config.WebURL("/dat-lai-mat-khau#" + token)})
 	}
-	// Browsers keep the part after # to themselves, so the token reaches no server log on the way.
-	m := resetMail(username, s.Config.WebURL("/dat-lai-mat-khau#"+token))
-	m.To, m.Key = *u.Email, "password-reset-"+id
+	m := resetMail(links)
+	m.To, m.Key = users[0].Email, key
 	return s.Mail.Send(ctx, m)
 }
 
+type resetLink struct{ username, url string }
+
 // resetMail leaves the display name out: its owner can write anything there.
-func resetMail(username, link string) mail.Message {
-	const (
-		ask    = "Có người vừa yêu cầu đặt lại mật khẩu cho tài khoản Dear2027 có username "
-		how    = "Link dùng được một lần, trong 30 phút."
-		ignore = "Nếu không phải bạn yêu cầu, bạn bỏ qua mail này nhé. Mật khẩu của bạn vẫn như cũ."
-	)
-	name, href := html.EscapeString(username), html.EscapeString(link)
+func resetMail(links []resetLink) mail.Message {
+	ask := "Có người vừa yêu cầu đặt lại mật khẩu cho tài khoản Dear2027 dùng email này."
+	how := "Link dùng được một lần, trong 30 phút."
+	if len(links) > 1 {
+		ask = "Có người vừa yêu cầu đặt lại mật khẩu Dear2027. Email này có " + strconv.Itoa(len(links)) + " tài khoản, bạn chọn đúng username cần đặt lại nhé."
+		how = "Mỗi link dùng được một lần, trong 30 phút."
+	}
+	const ignore = "Nếu không phải bạn yêu cầu, bạn bỏ qua mail này nhé. Mật khẩu của bạn vẫn như cũ."
+	var plain, rich strings.Builder
+	for _, l := range links {
+		name, href := html.EscapeString(l.username), html.EscapeString(l.url)
+		plain.WriteString("Username: " + l.username + "\nĐặt mật khẩu mới: " + l.url + "\n\n")
+		rich.WriteString(`<div style="margin:0 0 20px;padding:16px;background:#fff6dc;border-radius:16px">` +
+			`<p style="margin:0 0 12px">Username: <strong>` + name + `</strong></p>` +
+			`<p style="margin:0 0 12px"><a href="` + href + `" style="display:inline-block;padding:14px 24px;border-radius:999px;background:#b5121b;color:#ffffff;font-weight:bold;text-decoration:none">Đặt mật khẩu mới</a></p>` +
+			`<p style="margin:0;font-size:13px;color:#7a4a4e">Nút không bấm được? Chép link này vào trình duyệt:<br><span style="word-break:break-all">` + href + `</span></p></div>`)
+	}
 	return mail.Message{
 		Subject: "Đặt lại mật khẩu Dear2027",
-		Text:    ask + username + ".\n\nMở link này để đặt mật khẩu mới:\n" + link + "\n\n" + how + "\n\n" + ignore + "\n",
+		Text:    ask + "\n\n" + plain.String() + how + "\n\n" + ignore + "\n",
 		HTML: `<!doctype html><html lang="vi"><body style="margin:0;padding:24px 12px;background:#fff6dc;font-family:Arial,sans-serif;color:#3b0a0f">` +
 			`<div style="max-width:480px;margin:0 auto;padding:28px 24px;background:#ffffff;border-radius:24px;font-size:16px;line-height:1.5">` +
 			`<h1 style="margin:0 0 16px;font-size:22px">Đặt lại mật khẩu</h1>` +
-			`<p style="margin:0 0 20px">` + ask + `<strong>` + name + `</strong>.</p>` +
-			`<p style="margin:0 0 20px"><a href="` + href + `" style="display:inline-block;padding:14px 24px;border-radius:999px;background:#b5121b;color:#ffffff;font-weight:bold;text-decoration:none">Đặt mật khẩu mới</a></p>` +
+			`<p style="margin:0 0 20px">` + ask + `</p>` + rich.String() +
 			`<p style="margin:0 0 12px">` + how + `</p>` +
-			`<p style="margin:0 0 20px">` + ignore + `</p>` +
-			`<p style="margin:0;font-size:13px;color:#7a4a4e">Nút không bấm được? Chép link này vào trình duyệt:<br><span style="word-break:break-all">` + href + `</span></p>` +
+			`<p style="margin:0">` + ignore + `</p>` +
 			`</div></body></html>`,
 	}
 }

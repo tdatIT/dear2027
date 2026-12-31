@@ -276,8 +276,7 @@ type ForgotPasswordRequest struct {
 	CaptchaToken string `json:"captcha_token"`
 
 	// Email The one given at registration. Letter case does not matter.
-	Email    string `json:"email"`
-	Username string `json:"username"`
+	Email string `json:"email"`
 }
 
 // InboxMessage defines model for InboxMessage.

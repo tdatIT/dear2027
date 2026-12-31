@@ -34,8 +34,8 @@ func (f *fakeMail) Send(_ context.Context, m mail.Message) error {
 	return f.err
 }
 
-func forgot(username, email string) object {
-	return object{"username": username, "email": email, "captcha_token": "good"}
+func forgot(email string) object {
+	return object{"email": email, "captcha_token": "good"}
 }
 
 var resetLink = regexp.MustCompile(regexp.QuoteMeta(origin+"/dear2027/dat-lai-mat-khau#") + `([\w-]{43})\s`)
@@ -52,7 +52,7 @@ func (w *world) mails() []mail.Message {
 func (w *world) resetToken(username string) string {
 	w.t.Helper()
 	before := len(w.mails())
-	w.person().do("POST", "/auth/password/forgot", forgot(username, username+"@example.com")).want(204)
+	w.person().do("POST", "/auth/password/forgot", forgot(username+"@example.com")).want(204)
 	sent := w.mails()
 	if len(sent) != before+1 {
 		w.t.Fatalf("%d emails, want %d", len(sent), before+1)
@@ -98,6 +98,32 @@ func TestForgottenPassword(t *testing.T) {
 	p.reset(token, "matkhaumoi2").want(410, "reset_link_invalid")
 	p.reset(older, "matkhaumoi2").want(410, "reset_link_invalid")
 	p.reset(kept, "matkhaumoi2").want(204)
+}
+
+func TestForgottenPasswordOfSeveralAccounts(t *testing.T) {
+	w := newWorld(t)
+	first, _ := w.owner("minhanh")
+	second, _ := w.owner("hoa")
+	w.owner("nguoikhac")
+	w.exec("UPDATE users SET email = 'Chung@example.com' WHERE username IN ('minhanh', 'hoa')")
+	w.person().do("POST", "/auth/password/forgot", forgot("chung@example.com")).want(204)
+	sent := w.mails()
+	if len(sent) != 1 || sent[0].To != "Chung@example.com" || strings.Contains(sent[0].Text, "nguoikhac") {
+		t.Fatalf("%+v", sent)
+	}
+	_, part, _ := strings.Cut(sent[0].Text, "Username: hoa\n")
+	token := resetLink.FindStringSubmatch(part)[1]
+	if n := len(resetLink.FindAllString(sent[0].Text, -1)); n != 2 {
+		t.Fatalf("%d links", n)
+	}
+	p := w.person()
+	p.reset(token, "matkhaumoi").want(204)
+	p.do("POST", "/auth/login", object{"username": "hoa", "password": "matkhaumoi"}).want(200)
+	second.do("GET", "/me", nil).want(401)
+	first.do("GET", "/me", nil).want(200)
+	other := resetLink.FindStringSubmatch(sent[0].Text)[1]
+	p.reset(other, "matkhaumoi2").want(204)
+	p.do("POST", "/auth/login", object{"username": "minhanh", "password": "matkhaumoi2"}).want(200)
 }
 
 func TestResetLinkWorksOnceAtTheSameTime(t *testing.T) {
@@ -154,22 +180,19 @@ func TestForgottenPasswordTellsNothing(t *testing.T) {
 	w.exec("UPDATE users SET email = 'admin@example.com' WHERE username = 'admin'")
 	w.exec("UPDATE users SET email = NULL WHERE username = 'cuu'")
 	w.exec("INSERT INTO users (google_sub, username, email) VALUES ('g', 'yen', 'yen@example.com')")
-	for _, who := range [][2]string{
-		{"khongco", "khongco@example.com"}, {"minhanh", "khac@example.com"},
-		{"cuu", "cuu@example.com"}, {"admin", "admin@example.com"}, {"yen", "yen@example.com"},
-	} {
-		w.person().do("POST", "/auth/password/forgot", forgot(who[0], who[1])).want(204)
+	for _, name := range []string{"khongco", "cuu", "admin", "yen"} {
+		w.person().do("POST", "/auth/password/forgot", forgot(name+"@example.com")).want(204)
 	}
 	if n := len(w.mails()); n != 0 {
 		t.Fatalf("%d emails", n)
 	}
-	// Letter case and spaces are typing habits, not another address.
-	w.person().do("POST", "/auth/password/forgot", forgot(" MinhAnh ", " MinhAnh@Example.com ")).want(204)
+	// Letter case and spaces around it are typing habits, not another address.
+	w.person().do("POST", "/auth/password/forgot", forgot(" MinhAnh@Example.com ")).want(204)
 	// A failing mail service looks the same as well.
 	w.mail.mu.Lock()
 	w.mail.err = errors.New("down")
 	w.mail.mu.Unlock()
-	w.person().do("POST", "/auth/password/forgot", forgot("minhanh", "minhanh@example.com")).want(204)
+	w.person().do("POST", "/auth/password/forgot", forgot("minhanh@example.com")).want(204)
 	if n := len(w.mails()); n != 2 {
 		t.Fatalf("%d emails", n)
 	}
@@ -180,23 +203,23 @@ func TestForgottenPasswordLimits(t *testing.T) {
 	w.owner("minhanh")
 	w.owner("hoa")
 	p := w.person()
-	bad := forgot("minhanh", "minhanh@example.com")
+	bad := forgot("minhanh@example.com")
 	bad["captcha_token"] = "bad"
 	p.do("POST", "/auth/password/forgot", bad).want(403, "captcha_failed")
-	p.do("POST", "/auth/password/forgot", forgot("x", "minhanh")).want(422, "validation_failed")
+	p.do("POST", "/auth/password/forgot", forgot("minhanh")).want(422, "validation_failed")
 	for range 4 {
-		p.do("POST", "/auth/password/forgot", forgot("minhanh", "minhanh@example.com")).want(204)
+		p.do("POST", "/auth/password/forgot", forgot("minhanh@example.com")).want(204)
 	}
-	p.do("POST", "/auth/password/forgot", forgot("minhanh", "minhanh@example.com")).want(429, "rate_limited")
-	// Other networks still get an answer, but one account gets at most five emails an hour.
+	p.do("POST", "/auth/password/forgot", forgot("minhanh@example.com")).want(429, "rate_limited")
+	// Other networks still get an answer, but one address gets at most five emails an hour.
 	for range 3 {
-		w.person().do("POST", "/auth/password/forgot", forgot("minhanh", "minhanh@example.com")).want(204)
+		w.person().do("POST", "/auth/password/forgot", forgot("minhanh@example.com")).want(204)
 	}
 	if n := len(w.mails()); n != 5 {
 		t.Fatalf("%d emails, want 5", n)
 	}
 	w.exec("UPDATE rate_limits SET count = 90 WHERE key = 'reset-mails'")
-	w.person().do("POST", "/auth/password/forgot", forgot("hoa", "hoa@example.com")).want(204)
+	w.person().do("POST", "/auth/password/forgot", forgot("hoa@example.com")).want(204)
 	if n := len(w.mails()); n != 5 {
 		t.Fatal("went past the daily number of emails")
 	}
@@ -222,7 +245,7 @@ func TestForgottenPasswordOff(t *testing.T) {
 	if enabled() {
 		t.Fatal("on without a mail service")
 	}
-	w.person().do("POST", "/auth/password/forgot", forgot("minhanh", "minhanh@example.com")).want(404)
+	w.person().do("POST", "/auth/password/forgot", forgot("minhanh@example.com")).want(404)
 }
 
 func TestResend(t *testing.T) {

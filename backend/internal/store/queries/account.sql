@@ -15,6 +15,13 @@ UPDATE users SET username = @username::text WHERE id = @id AND username IS NULL;
 -- name: SetPassword :exec
 UPDATE users SET password_hash = @password_hash::text WHERE id = @id;
 
+-- name: ListResettableByEmail :many
+-- Accounts with a password that gave this email. The oldest come first, so that accounts made later with
+-- someone else's email cannot push the owner's own out of the message.
+SELECT id, username::text AS username, email::text AS email FROM users
+WHERE lower(email) = lower(@email::text) AND google_sub IS NULL AND NOT is_admin
+ORDER BY created_at, id LIMIT 10;
+
 -- name: CreatePasswordReset :one
 INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING id;
 

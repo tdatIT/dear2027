@@ -226,6 +226,40 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 	return i, err
 }
 
+const listResettableByEmail = `-- name: ListResettableByEmail :many
+SELECT id, username::text AS username, email::text AS email FROM users
+WHERE lower(email) = lower($1::text) AND google_sub IS NULL AND NOT is_admin
+ORDER BY created_at, id LIMIT 10
+`
+
+type ListResettableByEmailRow struct {
+	ID       string
+	Username string
+	Email    string
+}
+
+// Accounts with a password that gave this email. The oldest come first, so that accounts made later with
+// someone else's email cannot push the owner's own out of the message.
+func (q *Queries) ListResettableByEmail(ctx context.Context, email string) ([]ListResettableByEmailRow, error) {
+	rows, err := q.db.Query(ctx, listResettableByEmail, email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListResettableByEmailRow
+	for rows.Next() {
+		var i ListResettableByEmailRow
+		if err := rows.Scan(&i.ID, &i.Username, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markReauthenticated = `-- name: MarkReauthenticated :exec
 UPDATE sessions SET reauth_at = now() WHERE token_hash = $1
 `

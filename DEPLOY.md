@@ -110,13 +110,13 @@ Sau đó đăng ký thử, gửi một tin từ điện thoại khác, rồi xó
 
 ## Mail đặt lại mật khẩu
 
-Người dùng bấm Quên mật khẩu, nhập username và email lúc đăng ký, rồi nhận link dùng một lần trong 30 phút. Mail gửi qua Resend từ `no-reply@mail.4tlab.com`.
+Người dùng bấm Quên mật khẩu, nhập email lúc đăng ký, qua captcha, rồi nhận mail có username và link dùng một lần trong 30 phút. Một email có nhiều tài khoản thì mail có đủ link của từng username, tối đa 10. Mail gửi qua Resend từ `no-reply@mail.4tlab.com`.
 
 1. Ở Resend, thêm domain `mail.4tlab.com`, chép các bản ghi DNS sang Cloudflare ở chế độ DNS only, rồi đợi Resend báo Verified. Để Open tracking và Click tracking tắt, vì click tracking đổi link trong mail.
 2. Tạo API key loại Sending access, giới hạn ở domain đó.
 3. Chép `deploy/resend.sh` lên cạnh `.env`, rồi chạy `bash resend.sh` trên server. Script hỏi key, gửi một mail thử, lưu key vào `.env` và khởi động lại API.
 
-Gói miễn phí cho 100 mail mỗi ngày. Backend tự dừng ở 90 mail mỗi ngày và 5 mail mỗi giờ cho một tài khoản. Người dùng luôn thấy cùng một câu trả lời, nên muốn biết mail có lỗi thì xem log: `docker compose logs --no-log-prefix api | grep "email not sent"`.
+Gói miễn phí cho 100 mail mỗi ngày. Backend tự dừng ở 90 mail mỗi ngày và 5 mail mỗi giờ cho một địa chỉ. Người dùng luôn thấy cùng một câu trả lời, nên muốn biết mail có lỗi thì xem log: `docker compose logs --no-log-prefix api | grep "email not sent"`.
 
 ## Giọng đọc
 

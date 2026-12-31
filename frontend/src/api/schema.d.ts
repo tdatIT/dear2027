@@ -94,9 +94,9 @@ export interface paths {
         /**
          * Ask for a link that sets a new password
          * @description The link goes to the email given at registration and opens `/dat-lai-mat-khau#<token>` in the web app. It
-         *     works once, for 30 minutes. The answer is always the same, so it does not tell whether the username
-         *     exists or the email matches. Google accounts have no password and get no email. `404` when
-         *     `password_reset_enabled` is false.
+         *     works once, for 30 minutes. Several accounts can share an email: one message then has the username and
+         *     the link of each. The answer is always the same, so it does not tell whether the email belongs to an
+         *     account. Google accounts have no password and get no email. `404` when `password_reset_enabled` is false.
          */
         post: operations["forgotPassword"];
         delete?: never;
@@ -623,7 +623,6 @@ export interface components {
             password: string;
         };
         ForgotPasswordRequest: {
-            username: string;
             /** @description The one given at registration. Letter case does not matter. */
             email: string;
             captcha_token: string;
@@ -1002,7 +1001,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Accepted. An email is on its way if the two belong together. */
+            /** @description Accepted. An email is on its way if an account uses the address. */
             204: {
                 headers: {
                     [name: string]: unknown;
