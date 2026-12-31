@@ -54,14 +54,14 @@ export function CountdownBubble() {
           aria-label={near.label}
           aria-expanded={open}
           onClick={() => { setNow(Date.now()); setOpen(!open) }}
-          className="glass relative -my-1 flex size-14 flex-none flex-col items-center justify-center gap-px rounded-full"
+          className="glass relative -my-[3px] flex size-[50px] flex-none flex-col items-center justify-center gap-px rounded-full"
         >
-          <svg aria-hidden="true" viewBox="0 0 220 220" fill="none" strokeWidth="16" strokeLinecap="round" className="absolute top-px left-px size-[52px]">
+          <svg aria-hidden="true" viewBox="0 0 220 220" fill="none" strokeWidth="16" strokeLinecap="round" className="absolute top-px left-px size-[46px]">
             <path d={ARC} stroke="var(--track)" />
             <path d={ARC} pathLength="100" stroke="var(--acc)" strokeDasharray={`${near.arc.toFixed(2)} 200`} />
           </svg>
-          <span className="relative text-lg leading-none font-black tabular-nums">{near.value}</span>
-          <span className="relative text-xs leading-none font-extrabold">{near.unit}</span>
+          <span className="relative text-base leading-none font-black tabular-nums">{near.value}</span>
+          <span className="relative text-[11px] leading-none font-extrabold">{near.unit}</span>
         </button>
       )}
       {open && (
@@ -70,7 +70,7 @@ export function CountdownBubble() {
           <div
             role="dialog"
             aria-label="Đếm ngược năm mới"
-            className="glass absolute top-[68px] right-0 z-50 flex w-[350px] max-w-[calc(100vw-40px)] flex-col gap-3.5 rounded-[34px] px-5 pt-[18px] pb-[22px]"
+            className="glass absolute top-[60px] right-0 z-50 flex w-[350px] max-w-[calc(100vw-40px)] flex-col gap-3.5 rounded-[34px] px-5 pt-[18px] pb-[22px]"
             style={{ background: 'var(--cd-bg)' }}
           >
             <div className="flex items-center justify-between">
