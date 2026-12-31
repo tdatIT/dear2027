@@ -17,6 +17,7 @@ const PARTS: [string, string[]][] = [
   ['Tài khoản', [
     'Với username, hệ thống lưu username, tên hiển thị, và mật khẩu cùng mã khôi phục đã băm. Với Google, hệ thống chỉ nhận tên và mã tài khoản, không đọc Gmail hay Drive.',
     'Bạn xóa tài khoản lúc nào cũng được trong Cài đặt. Hộp thư và mọi tin trong đó sẽ bị xóa theo.',
+    'Bản sao lưu được mã hóa giữ tối đa 7 ngày, nên dữ liệu đã xóa còn nằm trong đó tối đa chừng ấy.',
   ]],
   ['Trên máy của bạn', [
     'Trang dùng cookie để giữ đăng nhập và chống lạm dụng, và nhớ theme bạn chọn. Cloudflare Turnstile kiểm tra bạn không phải robot. Ảnh chia sẻ được vẽ ngay trên máy của bạn.',
