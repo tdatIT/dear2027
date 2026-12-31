@@ -218,7 +218,7 @@ export default function Register() {
               </div>
               <span className="text-[15px] font-bold wrap-anywhere" style={{ color: 'var(--acc)' }}>{showUrl(profile.url)}</span>
             </div>
-            <CopyLink url={profile.url} />
+            <CopyLink profile={profile} />
             <button type="button" className="btn-text" onClick={() => go('/hop-thu', { replace: true })}>Mở hộp thư</button>
           </Panel>
         </section>

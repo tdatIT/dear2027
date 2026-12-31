@@ -361,6 +361,35 @@
   }
 }
 
+/* Thiệp hiện ra khi sao chép link. Kiểu lúc nghỉ là kiểu cuối, nên tắt chuyển động vẫn đúng. */
+.flash {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.55s ease-out;
+}
+.shot {
+  transform: rotate(-2.5deg);
+  box-shadow: 0 30px 70px rgba(20, 2, 5, 0.5);
+  animation: shot 0.75s 0.12s cubic-bezier(0.2, 0.9, 0.25, 1.12) backwards;
+}
+.shot-note {
+  animation: ask 0.4s 0.65s ease-out backwards;
+}
+@keyframes flash {
+  0%,
+  22% {
+    opacity: 1;
+  }
+}
+@keyframes shot {
+  from {
+    transform: scale(1.7);
+  }
+}
+
 /* Máy yếu, máy không hỗ trợ kính mờ, hoặc người dùng bật giảm trong suốt: dùng nền đặc. */
 .solid .glass {
   background: var(--glass-solid);

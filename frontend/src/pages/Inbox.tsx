@@ -229,7 +229,7 @@ export default function Inbox({ me }: { me: Me }) {
             <div ref={more} />
             {isFetchingNextPage && <p role="status" className="py-4 text-center text-sm">Đang tải thêm</p>}
           </div>
-          <CopyLink url={me.profile.url} className="btn-bar" />
+          <CopyLink profile={me.profile} className="btn-bar" />
         </section>
       )}
     </Shell>

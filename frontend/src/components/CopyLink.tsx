@@ -1,16 +1,60 @@
-import { useState } from 'react'
-import { copyText } from '../lib/util'
-import { Link } from './icons'
-import { Alert } from './ui'
+import { useEffect, useRef, useState } from 'react'
+import type { Profile } from '../api/types'
+import { goat } from '../art/zodiac'
+import { copyText, showUrl } from '../lib/util'
+import { Check, Link } from './icons'
+import { Alert, Avatar } from './ui'
 
-export function CopyLink({ url, className = '' }: { url: string; className?: string }) {
+const GOAT = goat('#F7C64F', '#B5121B')
+
+/** Màn hình nháy như chụp ảnh, rồi tấm thiệp thu nhỏ vào giữa. Phải là dialog: thẻ kính mờ giữ chân mọi phần tử fixed nằm trong nó. */
+function CopiedCard({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (el && !el.open) el.showModal()
+  }, [])
+  const close = () => ref.current?.close()
+  return (
+    <dialog ref={ref} aria-label="Đã sao chép link" onClose={onClose} className="m-0 h-dvh max-h-none w-screen max-w-none overflow-x-hidden bg-transparent backdrop:bg-black/70 backdrop:backdrop-blur-md">
+      <div className="flex min-h-full flex-col items-center justify-center gap-7 p-6 [@media(max-height:499px)]:flex-row" style={{ color: '#FFFFFF' }} onClick={(e) => e.target === e.currentTarget && close()}>
+        <div className="shot w-full max-w-[300px] flex-none rounded-[34px] bg-white p-2.5 min-[700px]:max-w-[380px]">
+          <div className="flex flex-col gap-4 overflow-hidden rounded-[26px] p-5" style={{ background: '#B5121B', color: '#FFF3CF' }}>
+            <div className="flex items-center gap-3">
+              <Avatar name={profile.display_name} color={profile.avatar_color} src={profile.avatar_url} />
+              <strong className="min-w-0 flex-1 text-xl leading-tight font-extrabold wrap-anywhere">{profile.display_name}</strong>
+              <span className="self-start text-[17px] font-black">2027</span>
+            </div>
+            <p className="text-[22px] leading-[1.25] font-black text-balance min-[700px]:text-[27px]">Gửi mình một lời chúc hay câu hỏi nhé!</p>
+            <svg aria-hidden="true" viewBox="-16 0 350 300" className="-mb-2 w-full [@media(max-height:499px)]:hidden" dangerouslySetInnerHTML={{ __html: GOAT }} />
+            <span className="rounded-[18px] px-4 py-3 text-center text-[15px] font-extrabold wrap-anywhere select-all" style={{ background: '#FFF3CF', color: '#8A0F16' }}>{showUrl(profile.url)}</span>
+          </div>
+        </div>
+        <div className="shot-note flex w-full max-w-[300px] flex-none flex-col items-center gap-4 min-[700px]:max-w-[380px]">
+          <p role="status" className="flex items-center gap-2 text-[17px] font-extrabold"><Check />Đã sao chép link</p>
+          <button type="button" className="btn" onClick={close}>Xong</button>
+        </div>
+      </div>
+      <div aria-hidden="true" className="flash" />
+    </dialog>
+  )
+}
+
+export function CopyLink({ profile, className = '' }: { profile: Profile; className?: string }) {
   const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle')
+  const [card, setCard] = useState(false)
+  const copy = async () => {
+    const ok = await copyText(profile.url)
+    setState(ok ? 'done' : 'failed')
+    setCard(ok)
+  }
   return (
     <>
-      <button type="button" className={`btn flex-none ${className}`} onClick={async () => setState((await copyText(url)) ? 'done' : 'failed')}>
+      <button type="button" className={`btn flex-none ${className}`} onClick={copy}>
         {state === 'done' ? 'Đã sao chép link' : 'Sao chép link'}<Link />
       </button>
-      {state === 'failed' && <Alert>Trình duyệt này không cho sao chép. Link của bạn: <span className="break-all select-all">{url}</span></Alert>}
+      {state === 'failed' && <Alert>Trình duyệt này không cho sao chép. Link của bạn: <span className="break-all select-all">{profile.url}</span></Alert>}
+      {card && <CopiedCard profile={profile} onClose={() => setCard(false)} />}
     </>
   )
 }

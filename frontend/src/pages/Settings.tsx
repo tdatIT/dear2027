@@ -108,7 +108,7 @@ export default function Settings({ me }: { me: Me }) {
         <Panel>
           <span className="label">Link của bạn</span>
           <span className="surface rounded-[18px] px-4 py-3.5 text-[15px] font-bold wrap-anywhere">{showUrl(profile.url)}</span>
-          <CopyLink url={profile.url} />
+          <CopyLink profile={profile} />
         </Panel>
         <Panel gap={6}>
           <p className="pb-2 text-[15px]">{me.login === 'google' ? 'Bạn đăng nhập bằng Google.' : <>Bạn đăng nhập bằng username <strong className="wrap-anywhere">{me.username}</strong>.</>}</p>
