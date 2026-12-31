@@ -44,7 +44,7 @@ https://game.4tlab.com/dear2027/api/v1/auth/google/callback
 
 VPS 1 GB không nên tự build. Chọn một cách:
 
-- **GitHub Actions:** đẩy repo lên GitHub. `.github/workflows/backend.yml` tự kiểm thử rồi đẩy image lên `ghcr.io/tdatit/dear2027-api`. Package để private thì VPS cần `docker login ghcr.io`.
+- **GitHub Actions:** chuyển `deploy/github-actions/backend.yml` vào `.github/workflows/`, commit rồi push. Push file này cần quyền `workflow`: chạy `gh auth refresh -h github.com -s workflow` một lần trước. Từ đó mỗi lần push, GitHub tự kiểm thử rồi đẩy image lên `ghcr.io/tdatit/dear2027-api`. Package để private thì VPS cần `docker login ghcr.io`.
 - **Từ máy của bạn (PowerShell):**
   ```powershell
   podman build --platform linux/amd64 -t ghcr.io/tdatit/dear2027-api:latest backend
@@ -107,7 +107,7 @@ Backend ngừng gọi Google khi hết `TTS_MONTHLY_CHARS` (mặc định 900.00
    docker compose exec backup backup list
    ```
 
-Bản sao lưu chạy lúc 02:30 mỗi đêm và giữ 7 ngày. Dữ liệu người dùng đã xóa còn nằm trong bản sao lưu tối đa chừng đó, nên chính sách riêng tư cần nói rõ.
+Bản sao lưu chạy lúc 02:30 mỗi đêm và giữ 7 ngày. Dữ liệu người dùng đã xóa còn nằm trong bản sao lưu tối đa chừng đó, đúng như trang Quyền riêng tư đang ghi. Đổi `BACKUP_KEEP_DAYS` thì sửa cả câu đó trong `frontend/src/pages/Privacy.tsx`.
 
 Khôi phục, thử một lần trước ngày mở:
 
