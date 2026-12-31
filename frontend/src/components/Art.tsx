@@ -21,7 +21,7 @@ export function Art({ kind, nodding }: { kind: 'horse' | 'goat'; nodding?: boole
 
 export function PairArt() {
   return (
-    <div aria-hidden="true" className="slot" style={{ margin: '-10px 0 -8px' }}>
+    <div aria-hidden="true" className="slot" style={{ margin: '-10px 0 -8px', minHeight: 0 }}>
       <svg viewBox="-14 0 696 300" preserveAspectRatio="xMidYMax meet" dangerouslySetInnerHTML={{ __html: PAIR }} />
     </div>
   )

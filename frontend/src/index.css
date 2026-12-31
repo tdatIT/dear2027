@@ -305,7 +305,7 @@
   @media (min-width: 700px) {
     .slot {
       flex: none;
-      height: 290px;
+      height: clamp(180px, 100dvh - 660px, 290px);
     }
   }
 

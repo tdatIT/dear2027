@@ -79,7 +79,7 @@ function Sign({ profile, kind, text, onSent }: { profile: PublicProfile; kind: M
         </p>
         {captcha.element}
         <Alert>{error}</Alert>
-        <button type="submit" className="btn" disabled={!ready || (wanted && !captcha.failed)}>{wanted && !captcha.failed ? 'Đang gửi' : 'Gửi đi'}<Send /></button>
+        <button type="submit" className="btn" disabled={!ready || (wanted && !captcha.failed)}>{busy ? 'Đang gửi' : wanted && !captcha.failed ? 'Đang kiểm tra' : 'Gửi đi'}<Send /></button>
       </Panel>
     </section>
   )
