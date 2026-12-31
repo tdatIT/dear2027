@@ -10,6 +10,7 @@ export const COLORS: Record<AvatarColor, { bg: string; ink: string; label: strin
 export const initial = (name: string) => [...(name.trim().split(/\s+/).pop() || 'B')][0].toUpperCase()
 export const usernameOk = (s: string) => /^[a-z0-9_][a-z0-9._]{1,47}[a-z0-9_]$/.test(s)
 export const passwordOk = (s: string) => [...s].length >= 8
+export const emailOk = (s: string) => s.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(s)
 export const showUrl = (url: string) => url.replace(/^https?:\/\//, '')
 
 /** Trình duyệt nhúng của ứng dụng khác: Google chặn đăng nhập, và nhiều máy không lưu được ảnh. */

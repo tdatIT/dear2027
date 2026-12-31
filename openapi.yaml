@@ -596,9 +596,14 @@ components:
 
     RegisterRequest:
       type: object
-      required: [username, password, display_name, captcha_token]
+      required: [username, email, password, display_name, captcha_token]
       properties:
         username: { $ref: '#/components/schemas/Username' }
+        email:
+          type: string
+          maxLength: 254
+          description: For resetting the password later. Not confirmed, may repeat, and never returned.
+          example: ten@example.com
         password: { $ref: '#/components/schemas/Password' }
         display_name: { $ref: '#/components/schemas/DisplayName' }
         captcha_token: { type: string, maxLength: 2048 }

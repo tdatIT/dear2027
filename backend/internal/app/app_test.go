@@ -53,7 +53,7 @@ type pageView struct {
 }
 
 func registration(username string) object {
-	return object{"username": username, "password": "nammoi2027", "display_name": "Minh Ánh", "captcha_token": "good"}
+	return object{"username": username, "email": username + "@example.com", "password": "nammoi2027", "display_name": "Minh Ánh", "captcha_token": "good"}
 }
 
 // owner registers and returns the browser and the link.
@@ -140,11 +140,21 @@ func TestRegisterAndSignIn(t *testing.T) {
 	bad["captcha_token"] = "bad"
 	q.do("POST", "/auth/register", bad).want(403, "captcha_failed")
 	bad = registration("x")
-	bad["password"], bad["display_name"] = "short", "  "
-	for _, field := range []string{"username", "password", "display_name"} {
+	bad["password"], bad["display_name"], bad["email"] = "short", "  ", "minhanh@example"
+	for _, field := range []string{"username", "email", "password", "display_name"} {
 		if a := q.do("POST", "/auth/register", bad).want(422, "validation_failed"); !strings.Contains(string(a.body), `"`+field+`"`) {
 			t.Fatalf("%s missing in %s", field, a.body)
 		}
+	}
+
+	missing := registration("minhanh3")
+	delete(missing, "email")
+	q.do("POST", "/auth/register", missing).want(422, "validation_failed")
+	if n := w.count("SELECT count(*) FROM users WHERE username = 'minhanh' AND email = 'minhanh@example.com'"); n != 1 {
+		t.Fatal("the email was not stored")
+	}
+	if a := q.do("GET", "/profiles/"+slug, nil).want(200); strings.Contains(string(a.body), "@") {
+		t.Fatalf("the public profile shows the email: %s", a.body)
 	}
 
 	// A wrong name and a wrong password look the same.

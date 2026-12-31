@@ -2,8 +2,8 @@
 SELECT EXISTS (SELECT 1 FROM users WHERE username = @username::text);
 
 -- name: CreateUsernameUser :one
-INSERT INTO users (username, password_hash, recovery_hash)
-VALUES (@username::text, @password_hash::text, @recovery_hash)
+INSERT INTO users (username, email, password_hash, recovery_hash)
+VALUES (@username::text, @email::text, @password_hash::text, @recovery_hash)
 RETURNING id;
 
 -- name: CreateGoogleUser :one

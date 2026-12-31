@@ -46,7 +46,7 @@ export const api = {
   me: () => run(client.GET('/me')),
   checkUsername: (username: string) =>
     run(client.GET('/auth/username-availability', { params: { query: { username } } })),
-  register: (body: { username: string; password: string; display_name: string; captcha_token: string }) =>
+  register: (body: { username: string; email: string; password: string; display_name: string; captcha_token: string }) =>
     run(client.POST('/auth/register', { body })),
   login: (body: { username: string; password: string }) => run(client.POST('/auth/login', { body })),
   logout: () => run(client.POST('/auth/logout')),

@@ -160,6 +160,10 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 	if !text.ValidUsername(in.Username) {
 		bad["username"] = usernameRule
 	}
+	in.Email = strings.TrimSpace(in.Email)
+	if !text.ValidEmail(in.Email) {
+		bad["email"] = "Bạn nhập email đúng dạng nhé, ví dụ ten@example.com."
+	}
 	checkPassword(in.Password, bad, "password")
 	name := text.Line(in.DisplayName)
 	if n := text.Len(name); n < 1 || n > 24 {
@@ -179,7 +183,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	id, err := s.create(ctx, name, in.Username, func(q *store.Queries) (string, error) {
-		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, PasswordHash: hash, RecoveryHash: unusedRecoveryHash()})
+		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, Email: in.Email, PasswordHash: hash, RecoveryHash: unusedRecoveryHash()})
 	})
 	if violated(err) != "" {
 		return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameTaken, "Username này đã có người dùng.")

@@ -430,6 +430,11 @@ export interface components {
         };
         RegisterRequest: {
             username: components["schemas"]["Username"];
+            /**
+             * @description For resetting the password later. Not confirmed, may repeat, and never returned.
+             * @example ten@example.com
+             */
+            email: string;
             password: components["schemas"]["Password"];
             display_name: components["schemas"]["DisplayName"];
             captcha_token: string;

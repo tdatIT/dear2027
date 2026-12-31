@@ -9,19 +9,26 @@ import { CopyLink } from '../components/CopyLink'
 import { Arrow } from '../components/icons'
 import { Blank, Shell } from '../components/Shell'
 import { Alert, Avatar, ColorPicker, Divider, Field, GoogleButton, Heading, Notice, Panel, SwitchRow, UsernameField } from '../components/ui'
-import { IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
+import { emailOk, IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
 
 type Step = 'username' | 'name' | 'password' | 'greeting' | 'public' | 'share'
 const ORDER: Step[] = ['username', 'name', 'password', 'greeting', 'public']
 const GREETING = 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!'
 
-function PasswordStep({ onSubmit, busy, error }: { onSubmit: (password: string, token: string) => Promise<boolean>; busy: boolean; error: string }) {
+function PasswordStep({ onSubmit, busy, error }: { onSubmit: (email: string, password: string, token: string) => Promise<boolean>; busy: boolean; error: string }) {
+  const [typedEmail, setEmail] = useState('')
+  const [left, setLeft] = useState(false)
+  const email = typedEmail.trim()
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
   const captcha = useCaptcha()
-  const ok = passwordOk(pw) && captcha.token !== '' && !busy
+  const ok = emailOk(email) && passwordOk(pw) && captcha.token !== '' && !busy
   return (
-    <Panel onSubmit={async () => { if (ok && !(await onSubmit(pw, captcha.token))) captcha.reset() }}>
+    <Panel onSubmit={async () => { if (ok && !(await onSubmit(email, pw, captcha.token))) captcha.reset() }}>
+      <Field id="email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} value={typedEmail} onChange={(e) => setEmail(e.target.value)} onBlur={() => setLeft(true)} />
+      {left && email !== '' && !emailOk(email)
+        ? <Alert>Bạn kiểm tra lại email nhé, ví dụ ten@example.com.</Alert>
+        : <p className="text-sm leading-[1.45]">Dùng để lấy lại mật khẩu sau này. Người khác không thấy email của bạn.</p>}
       <label htmlFor="pw" className="label">Mật khẩu</label>
       <div className="relative">
         <input id="pw" type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={128} value={pw} onChange={(e) => setPw(e.target.value)} className="field pr-[76px]!" />
@@ -91,9 +98,9 @@ export default function Register() {
   const saveName = () => resumed
     ? attempt(async () => { cache.setProfile(await api.updateProfile({ display_name: name.trim() })); to('greeting') })
     : to('password')
-  const register = (password: string, captcha_token: string) => attempt(async () => {
+  const register = (email: string, password: string, captcha_token: string) => attempt(async () => {
     try {
-      const r = await api.register({ username, password, display_name: name.trim(), captcha_token })
+      const r = await api.register({ username, email, password, display_name: name.trim(), captcha_token })
       cache.signIn(r.me)
       to('greeting')
     } catch (e) {
@@ -168,7 +175,7 @@ export default function Register() {
       )}
       {step === 'password' && (
         <section className="screen">
-          <Heading title="Đặt mật khẩu, rồi sang năm mới">Bước cuối để tạo tài khoản.</Heading>
+          <Heading title="Thêm email và mật khẩu">Bước cuối để tạo tài khoản.</Heading>
           <Art kind="horse" />
           <PasswordStep onSubmit={register} busy={busy} error={error} />
         </section>

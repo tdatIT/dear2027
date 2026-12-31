@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { countdown } from '../src/lib/countdown.ts'
 import { wordMarks } from '../src/lib/reader.ts'
 import { wrap } from '../src/lib/shareImage.ts'
-import { inAppBrowser, initial, passwordOk, usernameOk } from '../src/lib/util.ts'
+import { emailOk, inAppBrowser, initial, passwordOk, usernameOk } from '../src/lib/util.ts'
 
 const at = (s: string) => countdown(Date.parse(s))
 
@@ -37,6 +37,10 @@ describe('kiểm tra dữ liệu nhập', () => {
     expect(usernameOk('Minh')).toBe(false)
     expect(passwordOk('1234567')).toBe(false)
     expect(passwordOk('12345678')).toBe(true)
+  })
+  it('email', () => {
+    expect(['a@b.vn', 'minh.anh+tet@mail.example.com'].every(emailOk)).toBe(true)
+    expect(['', 'a@b', 'a b@c.vn', 'a@@b.vn', 'a@b..vn', 'a@b.vn.'].some(emailOk)).toBe(false)
   })
   it('chữ cái đại diện lấy từ tên cuối', () => {
     expect(initial('Minh Anh')).toBe('A')

@@ -382,7 +382,12 @@ type RegisterRequest struct {
 
 	// DisplayName Example: Minh Anh
 	DisplayName DisplayName `json:"display_name"`
-	Password    Password    `json:"password"`
+
+	// Email For resetting the password later. Not confirmed, may repeat, and never returned.
+	//
+	// Example: ten@example.com
+	Email    string   `json:"email"`
+	Password Password `json:"password"`
 
 	// Username Example: minhanh
 	Username Username `json:"username"`

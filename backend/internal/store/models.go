@@ -48,4 +48,5 @@ type User struct {
 	RecoveryHash []byte
 	GoogleSub    *string
 	CreatedAt    time.Time
+	Email        *string
 }

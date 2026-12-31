@@ -15,6 +15,11 @@ var username = regexp.MustCompile(`^[a-z0-9_][a-z0-9._]{1,47}[a-z0-9_]$`)
 
 func ValidUsername(s string) bool { return username.MatchString(s) }
 
+var email = regexp.MustCompile(`^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$`)
+
+// ValidEmail catches typing mistakes. Only a message sent there can tell whether the address exists.
+func ValidEmail(s string) bool { return Len(s) <= 254 && email.MatchString(s) }
+
 // Line cleans a name or other one-line text.
 func Line(s string) string { return strings.Join(strings.Fields(clean(s)), " ") }
 
