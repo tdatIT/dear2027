@@ -1,3 +1,4 @@
+import { avatarProblem, centerSquare } from '../src/lib/avatar.ts'
 import { describe, expect, it } from 'vitest'
 import { countdown } from '../src/lib/countdown.ts'
 import { wordMarks } from '../src/lib/reader.ts'
@@ -65,5 +66,17 @@ describe('chữ', () => {
     const m = wordMarks('Điều gì ở 2026, bạn muốn để lại?'.split(' '))
     expect(m).toEqual([...m].sort((a, b) => a - b))
     expect(m.at(-1)).toBeCloseTo(1)
+  })
+})
+
+describe('ảnh đại diện', () => {
+  it('chỉ nhận JPEG, PNG, WebP dưới 2 MB', () => {
+    expect(avatarProblem({ type: 'image/png', size: 2 * 1024 * 1024 - 1 })).toBe('')
+    expect(avatarProblem({ type: 'image/png', size: 2 * 1024 * 1024 })).toContain('dưới 2 MB')
+    expect(avatarProblem({ type: 'image/svg+xml', size: 10 })).toContain('JPEG')
+  })
+  it('cắt phần vuông ở giữa', () => {
+    expect(centerSquare(300, 100)).toEqual({ x: 100, y: 0, side: 100 })
+    expect(centerSquare(100, 300)).toEqual({ x: 0, y: 100, side: 100 })
   })
 })

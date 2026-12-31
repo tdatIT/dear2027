@@ -36,10 +36,14 @@ export async function mockFetch(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname.split('/api/v1')[1]
   const key = `${request.method} ${path}`
+  if (key === 'PUT /me/avatar') {
+    me.profile.avatar_url = URL.createObjectURL(await request.blob())
+    return json(me.profile)
+  }
   const text = request.method === 'GET' ? '' : await request.text()
   const body = text ? JSON.parse(text) : {}
 
-  if (key === 'GET /config') return json({ turnstile_site_key: '', google_enabled: true, tts_enabled: qs.has('tts') })
+  if (key === 'GET /config') return json({ turnstile_site_key: '', google_enabled: true, tts_enabled: qs.has('tts'), avatars_enabled: true })
   if (key === 'GET /auth/username-availability') {
     const username = url.searchParams.get('username')
     return json(username === 'linh' ? { available: false, suggestion: 'linh2027' } : { available: true })
@@ -68,6 +72,7 @@ export async function mockFetch(request: Request): Promise<Response> {
   if (key === 'GET /me') return json(me)
   if (key === 'DELETE /me') { signedIn = false; return none() }
   if (key === 'PATCH /me/profile') { Object.assign(me.profile, body); return json(me.profile) }
+  if (key === 'DELETE /me/avatar') { delete me.profile.avatar_url; return json(me.profile) }
   if (key === 'GET /me/messages') {
     const count = (k: string) => messages.filter((m) => m.kind === k).length
     return json({

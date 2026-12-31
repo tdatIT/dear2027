@@ -49,6 +49,8 @@ services:
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_AUDIO_BUCKET: ${R2_AUDIO_BUCKET:-}
+      # Profile pictures: the Worker keeps them in its R2 bucket, so no key is needed here
+      AVATAR_STORE_URL: ${PUBLIC_ORIGIN:?}${BASE_PATH:-/dear2027}/avatar
     volumes: ["./secrets:/secrets:ro"]
     networks: [inside, outside]
     mem_limit: 224m

@@ -19,3 +19,7 @@ UPDATE profiles SET
     onboarded        = onboarded OR @finish::boolean
 WHERE user_id = @user_id
 RETURNING *;
+
+-- name: SetAvatar :one
+-- A trigger queues the picture that was there before for removal.
+UPDATE profiles SET avatar_key = sqlc.narg(avatar_key) WHERE user_id = @user_id RETURNING *;

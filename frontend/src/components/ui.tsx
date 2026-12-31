@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { AvatarColor } from '../api/types'
 import { COLORS, initial } from '../lib/util'
 import { Google } from './icons'
@@ -38,15 +38,22 @@ export const UsernameField = (props: Omit<ComponentProps<typeof Field>, 'label' 
   )
 }
 
-export const Avatar = ({ name, color }: { name: string; color: AvatarColor }) => (
-  <span
-    aria-hidden="true"
-    className="flex size-[60px] flex-none items-center justify-center rounded-full text-[26px] font-extrabold"
-    style={{ background: COLORS[color].bg, color: COLORS[color].ink, boxShadow: 'inset 0 2px 2px rgba(255,255,255,.5)' }}
-  >
-    {initial(name)}
-  </span>
-)
+/** Ảnh của chủ hộp thư. Chưa có ảnh, hoặc ảnh không tải được, thì hiện chữ cái trên nền màu. */
+export function Avatar({ name, color, src }: { name: string; color: AvatarColor; src?: string }) {
+  const [broken, setBroken] = useState<string>()
+  if (src && src !== broken) {
+    return <img src={src} alt="" width={60} height={60} onError={() => setBroken(src)} className="size-[60px] flex-none rounded-full object-cover" style={{ background: COLORS[color].bg }} />
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-[60px] flex-none items-center justify-center rounded-full text-[26px] font-extrabold"
+      style={{ background: COLORS[color].bg, color: COLORS[color].ink, boxShadow: 'inset 0 2px 2px rgba(255,255,255,.5)' }}
+    >
+      {initial(name)}
+    </span>
+  )
+}
 
 export function Swatch({ bg, label, on, onPick, outlined }: { bg: string; label: string; on: boolean; onPick: () => void; outlined?: boolean }) {
   return (

@@ -13,6 +13,7 @@ import (
 
 	"github.com/tdatIT/dear2027/backend/internal/account"
 	"github.com/tdatIT/dear2027/backend/internal/api"
+	"github.com/tdatIT/dear2027/backend/internal/avatar"
 	"github.com/tdatIT/dear2027/backend/internal/captcha"
 	"github.com/tdatIT/dear2027/backend/internal/config"
 	"github.com/tdatIT/dear2027/backend/internal/httpx"
@@ -31,6 +32,7 @@ type Outside struct {
 	GoogleIssuer string
 	Synth        speech.Synthesizer
 	Files        speech.Files
+	Avatars      avatar.Files
 }
 
 type App struct {
@@ -76,10 +78,15 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 		}
 		a.Files = out.Files
 	}
-	profiles := &profile.Service{Queries: q, Public: q, View: accounts.View}
+	if out.Avatars == nil && c.AvatarStoreURL != "" {
+		out.Avatars = avatar.Store{URL: c.AvatarStoreURL, Secret: c.ProxySecret}
+	}
+	a.Moderation.Avatars = out.Avatars
+	avatars := &avatar.Service{Queries: q, Limiter: limiter, Hasher: hasher, Files: out.Avatars, View: accounts.View}
+	profiles := &profile.Service{Queries: q, Public: q, View: accounts.View, Avatar: c.AvatarURL}
 	messages := &message.Service{Config: c, Queries: q, Limiter: limiter, Captcha: turnstile, Hasher: hasher, Speech: voice}
 
-	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil}
+	settings := api.Config{TurnstileSiteKey: c.TurnstileSiteKey, GoogleEnabled: accounts.Google != nil, TtsEnabled: voice != nil, AvatarsEnabled: out.Avatars != nil}
 	h := httpx.Handler
 
 	root := chi.NewRouter()
@@ -114,6 +121,8 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 			r.Get("/me", h(accounts.Me))
 			r.Delete("/me", h(accounts.Delete))
 			r.Patch("/me/profile", h(profiles.Update))
+			r.Put("/me/avatar", h(avatars.Upload))
+			r.Delete("/me/avatar", h(avatars.Remove))
 			r.Get("/me/messages", h(messages.List))
 			r.Patch("/me/messages/{id}", h(messages.SetPublic))
 			r.Delete("/me/messages/{id}", h(messages.Delete))

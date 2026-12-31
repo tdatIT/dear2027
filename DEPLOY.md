@@ -16,6 +16,7 @@ Trình duyệt -> game.4tlab.com/dear2027* -> Cloudflare Worker (file tĩnh)
 | Turnstile site key và secret | Có, thiếu thì backend không khởi động | Cloudflare > Turnstile, thêm hostname `game.4tlab.com` |
 | Google client ID và secret | Không, thiếu thì nút Google ẩn | Google Cloud > Google Auth Platform > Clients, loại Web application |
 | Khóa service account cho TTS | Không, thiếu thì dùng giọng của máy | Google Cloud, bật Cloud Text-to-Speech API |
+| R2: bucket ảnh đại diện, tên `dear2027` | Có, thiếu thì `wrangler deploy` báo lỗi | Cloudflare > R2, để riêng tư |
 | R2: bucket giọng đọc | Chỉ khi dùng TTS | Cloudflare > R2 |
 | R2: bucket sao lưu | Nên có trước khi mở cho mọi người | Cloudflare > R2 |
 
@@ -112,6 +113,12 @@ Tạo bucket R2 riêng tư, token chỉ có quyền Object Read & Write trên bu
 ```
 
 Backend ngừng gọi Google khi hết `TTS_MONTHLY_CHARS` (mặc định 900.000, dưới mức miễn phí 1 triệu). Nên đặt thêm cảnh báo ngân sách trong Google Cloud.
+
+## Ảnh đại diện
+
+Ảnh nằm trong bucket R2 `dear2027`, gắn vào Worker bằng binding `AVATARS` trong `frontend/wrangler.jsonc`, nên không cần access key nào. Trình duyệt gửi ảnh tới backend; backend kiểm tra, vẽ lại, rồi ghi vào R2 qua Worker ở `/dear2027/avatar/`, dùng chung `PROXY_SECRET`. Backend cũng xóa ảnh cũ theo cách đó, mỗi 10 phút một lượt.
+
+`AVATAR_STORE_URL` trong `compose.yaml` bật tính năng này. Để trống thì nút tải ảnh ẩn đi. Khi cập nhật, deploy Worker trước rồi mới tới backend.
 
 ## Sao lưu
 

@@ -23,6 +23,7 @@ import (
 type Service struct {
 	Pool    *pgxpool.Pool
 	Queries *store.Queries
+	Avatars Files // nil when pictures are not configured
 }
 
 // Block answers POST /me/messages/{id}/block.
@@ -127,7 +128,7 @@ func (s *Service) Remove(ctx context.Context, reportID int64) error {
 	return err
 }
 
-// Files removes stored audio.
+// Files removes stored audio or pictures.
 type Files interface {
 	Remove(ctx context.Context, key string) error
 }
@@ -138,18 +139,31 @@ func (s *Service) Clean(ctx context.Context, files Files) error {
 	_, err2 := s.Queries.PurgeBlocks(ctx)
 	_, err3 := s.Queries.PurgeStaleAudio(ctx)
 	errs := []error{err1, err2, err3, s.Queries.PurgeSessions(ctx), s.Queries.PurgeRateLimits(ctx)}
-	if files != nil {
-		keys, err := s.Queries.ListAudioDeletions(ctx)
-		errs = append(errs, err)
-		for _, key := range keys {
-			if err := files.Remove(ctx, key); err != nil {
-				errs = append(errs, err)
-				break // storage is probably down; the rest waits for the next round
-			}
-			errs = append(errs, s.Queries.FinishAudioDeletion(ctx, key))
+	errs = append(errs,
+		empty(ctx, files, s.Queries.ListAudioDeletions, s.Queries.FinishAudioDeletion),
+		empty(ctx, s.Avatars, s.Queries.ListAvatarDeletions, s.Queries.FinishAvatarDeletion),
+	)
+	return errors.Join(errs...)
+}
+
+// empty works through one queue of files to remove.
+func empty(ctx context.Context, files Files, list func(context.Context) ([]string, error), finish func(context.Context, string) error) error {
+	if files == nil {
+		return nil
+	}
+	keys, err := list(ctx)
+	if err != nil {
+		return err
+	}
+	for _, key := range keys {
+		if err := files.Remove(ctx, key); err != nil {
+			return err // storage is probably down; the rest waits for the next round
+		}
+		if err := finish(ctx, key); err != nil {
+			return err
 		}
 	}
-	return errors.Join(errs...)
+	return nil
 }
 
 // CleanForever runs Clean now and then every ten minutes until the context ends.

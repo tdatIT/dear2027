@@ -25,7 +25,7 @@ func (q *Queries) CreateProfile(ctx context.Context, arg CreateProfileParams) er
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded FROM profiles WHERE user_id = $1
+SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key FROM profiles WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error) {
@@ -40,12 +40,13 @@ func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error
 		&i.WishesPublic,
 		&i.QuestionsPublic,
 		&i.Onboarded,
+		&i.AvatarKey,
 	)
 	return i, err
 }
 
 const getProfileBySlug = `-- name: GetProfileBySlug :one
-SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded FROM profiles WHERE slug = $1
+SELECT user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key FROM profiles WHERE slug = $1
 `
 
 func (q *Queries) GetProfileBySlug(ctx context.Context, slug string) (Profile, error) {
@@ -60,6 +61,34 @@ func (q *Queries) GetProfileBySlug(ctx context.Context, slug string) (Profile, e
 		&i.WishesPublic,
 		&i.QuestionsPublic,
 		&i.Onboarded,
+		&i.AvatarKey,
+	)
+	return i, err
+}
+
+const setAvatar = `-- name: SetAvatar :one
+UPDATE profiles SET avatar_key = $1 WHERE user_id = $2 RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key
+`
+
+type SetAvatarParams struct {
+	AvatarKey *string
+	UserID    string
+}
+
+// A trigger queues the picture that was there before for removal.
+func (q *Queries) SetAvatar(ctx context.Context, arg SetAvatarParams) (Profile, error) {
+	row := q.db.QueryRow(ctx, setAvatar, arg.AvatarKey, arg.UserID)
+	var i Profile
+	err := row.Scan(
+		&i.UserID,
+		&i.Slug,
+		&i.DisplayName,
+		&i.Greeting,
+		&i.AvatarColor,
+		&i.WishesPublic,
+		&i.QuestionsPublic,
+		&i.Onboarded,
+		&i.AvatarKey,
 	)
 	return i, err
 }
@@ -75,7 +104,7 @@ UPDATE profiles SET
     questions_public = coalesce($6, questions_public),
     onboarded        = onboarded OR $7::boolean
 WHERE user_id = $8
-RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded
+RETURNING user_id, slug, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded, avatar_key
 `
 
 type UpdateProfileParams struct {
@@ -110,6 +139,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (P
 		&i.WishesPublic,
 		&i.QuestionsPublic,
 		&i.Onboarded,
+		&i.AvatarKey,
 	)
 	return i, err
 }

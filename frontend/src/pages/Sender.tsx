@@ -216,7 +216,7 @@ export default function Sender() {
     <Shell theme="night" level={1} hero top="float">
       <section className="screen">
         <div className="mt-10 flex flex-col gap-[18px] min-[700px]:mt-0">
-          <Avatar name={to} color={profile.avatar_color} />
+          <Avatar name={to} color={profile.avatar_color} src={profile.avatar_url} />
           <Heading title={`Gửi gì đó cho ${oneLine(to)} nhé?`}>{profile.greeting && `“${profile.greeting}”`}</Heading>
         </div>
         <Art kind="horse" />

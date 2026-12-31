@@ -51,3 +51,12 @@ SELECT object_key FROM audio_deletions ORDER BY queued_at LIMIT 500;
 
 -- name: FinishAudioDeletion :exec
 DELETE FROM audio_deletions WHERE object_key = $1;
+
+-- name: QueueAvatarDeletion :exec
+INSERT INTO avatar_deletions (object_key) VALUES ($1) ON CONFLICT DO NOTHING;
+
+-- name: ListAvatarDeletions :many
+SELECT object_key FROM avatar_deletions ORDER BY queued_at LIMIT 500;
+
+-- name: FinishAvatarDeletion :exec
+DELETE FROM avatar_deletions WHERE object_key = $1;

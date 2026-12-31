@@ -32,6 +32,7 @@ type Profile struct {
 	WishesPublic    bool
 	QuestionsPublic bool
 	Onboarded       bool
+	AvatarKey       *string
 }
 
 type Session struct {

@@ -49,7 +49,7 @@ func (s *Service) View(p store.Profile) api.Profile {
 	return api.Profile{
 		Slug: p.Slug, Url: s.Config.WebURL("/u/" + p.Slug), DisplayName: p.DisplayName, Greeting: p.Greeting,
 		AvatarColor: api.AvatarColor(p.AvatarColor), WishesPublic: p.WishesPublic, QuestionsPublic: p.QuestionsPublic,
-		Onboarded: p.Onboarded,
+		Onboarded: p.Onboarded, AvatarUrl: s.Config.AvatarURL(p.AvatarKey),
 	}
 }
 

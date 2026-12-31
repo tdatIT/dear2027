@@ -3,9 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError, googleUrl } from '../api/client'
 import { useCache } from '../api/hooks'
 import type { Me, ProfileUpdate } from '../api/types'
+import { AvatarEditor } from '../components/AvatarEditor'
 import { CopyLink } from '../components/CopyLink'
 import { Shell } from '../components/Shell'
-import { Alert, Avatar, ColorPicker, Field, GoogleButton, Heading, Panel, Sheet, SwitchRow } from '../components/ui'
+import { Alert, Field, GoogleButton, Heading, Panel, Sheet, SwitchRow } from '../components/ui'
 import { GOOGLE_ERRORS, showUrl } from '../lib/util'
 
 const say = (e: unknown) => (e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'Có lỗi xảy ra. Bạn thử lại nhé.')
@@ -93,10 +94,7 @@ export default function Settings({ me }: { me: Me }) {
         <Heading title="Cài đặt" />
         <Alert>{error}</Alert>
         <Panel onSubmit={async () => { if (name.trim() && changed && !busy) setSaved(await update({ display_name: name.trim(), greeting: greeting.trim(), avatar_color: color })) }}>
-          <div className="flex items-center gap-4">
-            <Avatar name={name} color={color} />
-            <ColorPicker value={color} onChange={(c) => { setSaved(false); setColor(c) }} />
-          </div>
+          <AvatarEditor profile={profile} name={name} color={color} onColor={(c) => { setSaved(false); setColor(c) }} />
           <Field id="set-name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => { setSaved(false); setName(e.target.value) }} />
           <label htmlFor="set-greet" className="label">Giới thiệu</label>
           <textarea id="set-greet" maxLength={90} value={greeting} onChange={(e) => { setSaved(false); setGreeting(e.target.value) }} className="field h-[114px]!" />

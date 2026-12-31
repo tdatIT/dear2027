@@ -52,6 +52,14 @@ export const api = {
   logout: () => run(client.POST('/auth/logout')),
   updateProfile: (body: paths['/me/profile']['patch']['requestBody']['content']['application/json']) =>
     run(client.PATCH('/me/profile', { body })),
+  uploadAvatar: (picture: Blob) =>
+    run(client.PUT('/me/avatar', {
+      // Kiểu sinh ra từ openapi.yaml coi dữ liệu nhị phân là chuỗi.
+      body: picture as unknown as string,
+      bodySerializer: (b) => b,
+      headers: { 'Content-Type': picture.type },
+    })),
+  removeAvatar: () => run(client.DELETE('/me/avatar')),
   deleteMe: (body: { password?: string }) => run(client.DELETE('/me', { body })),
   inbox: (kind: 'wish' | 'question', cursor?: string, limit = 20) =>
     run(client.GET('/me/messages', { params: { query: { kind, cursor, limit } } })),

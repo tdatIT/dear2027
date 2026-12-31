@@ -184,7 +184,7 @@ export default function Inbox({ me }: { me: Me }) {
           <div className="relative z-10 flex items-center justify-between gap-2.5">
             <h1 className="flex-1 leading-normal font-extrabold tracking-[-.02em] whitespace-nowrap max-[370px]:text-[26px]!" style={{ fontSize: 'var(--h1)' }}>Hộp thư</h1>
             {controls}
-            <button type="button" aria-label="Cài đặt" title="Cài đặt" onClick={() => go('/cai-dat')} className="flex-none rounded-full"><Avatar name={me.profile.display_name} color={me.profile.avatar_color} /></button>
+            <button type="button" aria-label="Cài đặt" title="Cài đặt" onClick={() => go('/cai-dat')} className="flex-none rounded-full"><Avatar name={me.profile.display_name} color={me.profile.avatar_color} src={me.profile.avatar_url} /></button>
           </div>
           {nQuestions > 0 && (
             <button type="button" className="glass flex w-full flex-none items-center gap-3.5 rounded-[26px] py-3 pr-[18px] pl-3 text-left" onClick={() => { unlockAudio(); void go('/hop-thu/nghe', { state: { autoplay: true } }) }}>

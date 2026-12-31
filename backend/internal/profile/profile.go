@@ -31,6 +31,7 @@ type Service struct {
 	Queries *store.Queries
 	Public  PublicReader
 	View    func(store.Profile) api.Profile
+	Avatar  func(key *string) *string // the public link of a stored picture
 }
 
 var colors = []api.AvatarColor{api.Gold, api.Coral, api.Jade, api.Red}
@@ -100,7 +101,7 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request) error {
 	}
 	return httpx.JSON(w, http.StatusOK, api.PublicProfile{
 		Slug: p.Slug, DisplayName: p.DisplayName, Greeting: p.Greeting, AvatarColor: api.AvatarColor(p.AvatarColor),
-		WishesPublic: p.WishesPublic, QuestionsPublic: p.QuestionsPublic,
+		WishesPublic: p.WishesPublic, QuestionsPublic: p.QuestionsPublic, AvatarUrl: s.Avatar(p.AvatarKey),
 	})
 }
 

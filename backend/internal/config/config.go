@@ -35,6 +35,9 @@ type Config struct {
 	R2AccessKey string
 	R2SecretKey string
 	R2Bucket    string
+
+	// AvatarStoreURL is where the Worker keeps and shows profile pictures. Empty switches uploads off.
+	AvatarStoreURL string
 }
 
 func (c Config) GoogleEnabled() bool { return c.GoogleClientID != "" && c.GoogleClientSecret != "" }
@@ -48,6 +51,14 @@ func (c Config) SecureCookies() bool { return strings.HasPrefix(c.PublicOrigin, 
 
 // WebURL makes a link into the web app from a path that starts with a slash.
 func (c Config) WebURL(path string) string { return c.PublicOrigin + c.BasePath + path }
+
+// AvatarURL is the public link of a stored picture, or nothing.
+func (c Config) AvatarURL(key *string) *string {
+	if key == nil || c.AvatarStoreURL == "" {
+		return nil
+	}
+	return new(c.AvatarStoreURL + "/" + *key)
+}
 
 func (c Config) APIPath() string { return c.BasePath + "/api/v1" }
 
@@ -70,6 +81,7 @@ func FromEnv() (Config, error) {
 		R2AccessKey:        os.Getenv("R2_ACCESS_KEY_ID"),
 		R2SecretKey:        os.Getenv("R2_SECRET_ACCESS_KEY"),
 		R2Bucket:           os.Getenv("R2_AUDIO_BUCKET"),
+		AvatarStoreURL:     strings.TrimRight(os.Getenv("AVATAR_STORE_URL"), "/"),
 	}
 	var errs []error
 	number := func(name string, fallback int) int {

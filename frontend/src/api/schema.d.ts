@@ -197,6 +197,29 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
+    "/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the profile picture
+         * @description The body is the picture itself, up to 2 MB and 1024 x 1024 pixels. The web app crops it to a
+         *     square first. The server draws it again, so hidden data such as the location is dropped.
+         *     `404` when `avatars_enabled` is false. `502` when the storage did not answer.
+         */
+        put: operations["uploadAvatar"];
+        post?: never;
+        /** Go back to the coloured initial */
+        delete: operations["removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/messages": {
         parameters: {
             query?: never;
@@ -409,6 +432,8 @@ export interface components {
             google_enabled: boolean;
             /** @description Use the device voice straight away when false. */
             tts_enabled: boolean;
+            /** @description Hide the picture upload when false. */
+            avatars_enabled: boolean;
         };
         /** @example minhanh */
         Username: string;
@@ -421,6 +446,11 @@ export interface components {
          * @enum {string}
          */
         AvatarColor: "gold" | "coral" | "jade" | "red";
+        /**
+         * @description Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
+         * @example https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+         */
+        AvatarUrl: string;
         /** @enum {string} */
         MessageKind: "wish" | "question";
         UsernameAvailability: {
@@ -477,6 +507,7 @@ export interface components {
             questions_public: boolean;
             /** @description False until the wizard is finished */
             onboarded: boolean;
+            avatar_url?: components["schemas"]["AvatarUrl"];
         };
         ProfileUpdate: {
             display_name?: components["schemas"]["DisplayName"];
@@ -494,6 +525,7 @@ export interface components {
             avatar_color: components["schemas"]["AvatarColor"];
             wishes_public: boolean;
             questions_public: boolean;
+            avatar_url?: components["schemas"]["AvatarUrl"];
         };
         InboxMessage: {
             /** Format: uuid */
@@ -885,6 +917,76 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    uploadAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description The profile after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description `bad_request`, the picture did not arrive completely */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["RateLimited"];
+            /** @description `internal`, the picture could not be stored */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listMyMessages: {

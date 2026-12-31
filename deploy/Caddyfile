@@ -7,6 +7,15 @@ https://{$API_HOST} {
 	# Cloudflare Origin CA certificate, valid only between Cloudflare and this server.
 	tls /secrets/origin.pem /secrets/origin.key
 
+	# Profile pictures are the only large bodies: up to 2 MB.
+	@avatar path {$BASE_PATH}/api/v1/me/avatar
+	handle @avatar {
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy api:8080
+	}
+
 	@api path {$BASE_PATH}/api/*
 	handle @api {
 		request_body {

@@ -197,8 +197,16 @@ type Audio struct {
 // AvatarColor gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"
 type AvatarColor string
 
+// AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
+//
+// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+type AvatarUrl = string
+
 // Config defines model for Config.
 type Config struct {
+	// AvatarsEnabled Hide the picture upload when false.
+	AvatarsEnabled bool `json:"avatars_enabled"`
+
 	// GoogleEnabled Hide the Google button when false.
 	GoogleEnabled bool `json:"google_enabled"`
 
@@ -310,6 +318,11 @@ type Profile struct {
 	// AvatarColor gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"
 	AvatarColor AvatarColor `json:"avatar_color"`
 
+	// AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
+	//
+	// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+	AvatarUrl *AvatarUrl `json:"avatar_url,omitempty"`
+
 	// DisplayName Example: Minh Anh
 	DisplayName DisplayName `json:"display_name"`
 
@@ -367,6 +380,11 @@ type PublicMessagePage struct {
 type PublicProfile struct {
 	// AvatarColor gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"
 	AvatarColor AvatarColor `json:"avatar_color"`
+
+	// AvatarUrl Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
+	//
+	// Example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
+	AvatarUrl *AvatarUrl `json:"avatar_url,omitempty"`
 
 	// DisplayName Example: Minh Anh
 	DisplayName     DisplayName `json:"display_name"`

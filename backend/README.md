@@ -32,6 +32,7 @@ Each test makes and drops its own database. Every answer is checked against `ope
 | Path | What |
 | --- | --- |
 | `internal/account` | Registration, sign-in, Google, sessions, deletion |
+| `internal/avatar` | Profile picture, stored in R2 through the Worker |
 | `internal/profile` | Owner's profile, public page |
 | `internal/message` | Sending, inbox, answers, spoken questions |
 | `internal/moderation` | Block, report, erasing old data |

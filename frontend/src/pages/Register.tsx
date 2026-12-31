@@ -5,10 +5,11 @@ import { useCache, useConfig, useMe, useUsernameCheck } from '../api/hooks'
 import type { AvatarColor } from '../api/types'
 import { Art } from '../components/Art'
 import { useCaptcha } from '../components/Captcha'
+import { AvatarEditor } from '../components/AvatarEditor'
 import { CopyLink } from '../components/CopyLink'
 import { Arrow } from '../components/icons'
 import { Blank, Shell } from '../components/Shell'
-import { Alert, Avatar, ColorPicker, Divider, Field, GoogleButton, Heading, Notice, Panel, SwitchRow, UsernameField } from '../components/ui'
+import { Alert, Avatar, Divider, Field, GoogleButton, Heading, Notice, Panel, SwitchRow, UsernameField } from '../components/ui'
 import { emailOk, IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
 
 type Step = 'username' | 'name' | 'password' | 'greeting' | 'public' | 'share'
@@ -185,10 +186,7 @@ export default function Register() {
           <Heading title={<>Chào 2027, {name.trim()}!</>}>Viết vài dòng giới thiệu để bạn bè biết nên gửi gì.</Heading>
           <Art kind="goat" />
           <Panel onSubmit={() => !busy && saveGreeting()}>
-            <div className="flex items-center gap-4">
-              <Avatar name={name} color={color} />
-              <ColorPicker value={color} onChange={setColor} />
-            </div>
+            {profile && <AvatarEditor profile={profile} name={name} color={color} onColor={setColor} />}
             <label htmlFor="greet" className="label">Giới thiệu</label>
             <textarea id="greet" maxLength={90} value={greeting} onChange={(e) => setGreeting(e.target.value)} className="field h-[114px]!" />
             <Alert>{error}</Alert>
@@ -215,7 +213,7 @@ export default function Register() {
           <Panel>
             <div className="surface flex flex-col gap-3.5 rounded-3xl p-[18px]">
               <div className="flex items-center gap-4">
-                <Avatar name={profile.display_name} color={profile.avatar_color} />
+                <Avatar name={profile.display_name} color={profile.avatar_color} src={profile.avatar_url} />
                 <strong className="text-[19px] wrap-anywhere">{profile.display_name}</strong>
               </div>
               <span className="text-[15px] font-bold wrap-anywhere" style={{ color: 'var(--acc)' }}>{showUrl(profile.url)}</span>

@@ -227,6 +227,58 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Invalid' }
 
+  /me/avatar:
+    put:
+      tags: [me]
+      security: [{ session: [] }]
+      operationId: uploadAvatar
+      summary: Set the profile picture
+      description: |
+        The body is the picture itself, up to 2 MB and 1024 x 1024 pixels. The web app crops it to a
+        square first. The server draws it again, so hidden data such as the location is dropped.
+        `404` when `avatars_enabled` is false. `502` when the storage did not answer.
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The profile after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400':
+          description: '`bad_request`, the picture did not arrive completely'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502':
+          description: '`internal`, the picture could not be stored'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [me]
+      security: [{ session: [] }]
+      operationId: removeAvatar
+      summary: Go back to the coloured initial
+      responses:
+        '200':
+          description: The profile after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /me/messages:
     get:
       tags: [messages]
@@ -555,13 +607,14 @@ components:
 
     Config:
       type: object
-      required: [turnstile_site_key, google_enabled, tts_enabled]
+      required: [turnstile_site_key, google_enabled, tts_enabled, avatars_enabled]
       properties:
         turnstile_site_key:
           type: string
           description: For the Turnstile widget. Empty only in development, where captcha is off and any token is accepted.
         google_enabled: { type: boolean, description: Hide the Google button when false. }
         tts_enabled: { type: boolean, description: Use the device voice straight away when false. }
+        avatars_enabled: { type: boolean, description: Hide the picture upload when false. }
 
     Username:
       type: string
@@ -583,6 +636,10 @@ components:
       type: string
       description: 'gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"'
       enum: [gold, coral, jade, red]
+    AvatarUrl:
+      type: string
+      description: Link to the profile picture. Missing when there is none; show `avatar_color` with the initial then.
+      example: https://game.4tlab.com/dear2027/avatar/3f0c9a6be1d24b7f8a5510c2d7e94b36.jpg
     MessageKind:
       type: string
       enum: [wish, question]
@@ -653,6 +710,7 @@ components:
         wishes_public: { type: boolean }
         questions_public: { type: boolean }
         onboarded: { type: boolean, description: False until the wizard is finished }
+        avatar_url: { $ref: '#/components/schemas/AvatarUrl' }
     ProfileUpdate:
       type: object
       minProperties: 1
@@ -676,6 +734,7 @@ components:
         avatar_color: { $ref: '#/components/schemas/AvatarColor' }
         wishes_public: { type: boolean }
         questions_public: { type: boolean }
+        avatar_url: { $ref: '#/components/schemas/AvatarUrl' }
 
     InboxMessage:
       type: object

@@ -50,6 +50,7 @@ type world struct {
 	server  *httptest.Server
 	captcha *httptest.Server
 	files   *memoryFiles
+	avatars *memoryFiles
 	synth   *fakeSynth
 	google  *fakeGoogle
 }
@@ -80,19 +81,20 @@ func newWorld(t *testing.T, change ...func(*config.Config)) *world {
 	})
 	must(t, store.Migrate(ctx, pool))
 
-	w := &world{t: t, pool: pool, files: &memoryFiles{data: map[string][]byte{}}, synth: &fakeSynth{}, google: newFakeGoogle(t)}
+	w := &world{t: t, pool: pool, files: &memoryFiles{data: map[string][]byte{}}, avatars: &memoryFiles{data: map[string][]byte{}}, synth: &fakeSynth{}, google: newFakeGoogle(t)}
 	w.captcha = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(rw, `{"success":%t}`, r.FormValue("response") == "good" && r.FormValue("secret") == "turnstile")
 	}))
 	t.Cleanup(w.captcha.Close)
 	c := config.Config{
 		PublicOrigin: origin, BasePath: "/dear2027", AppSecret: "test", ProxySecret: secret, TurnstileSecret: "turnstile", TurnstileSiteKey: "site",
+		AvatarStoreURL: origin + "/dear2027/avatar",
 		GoogleClientID: "client", GoogleClientSecret: "hush", TTSVoice: "voice", TTSDailyPerUser: 3, TTSMonthlyChars: 1000,
 	}
 	for _, f := range change {
 		f(&c)
 	}
-	w.app, err = app.New(c, pool, app.Outside{TurnstileURL: w.captcha.URL, GoogleIssuer: w.google.URL, Synth: w.synth, Files: w.files})
+	w.app, err = app.New(c, pool, app.Outside{TurnstileURL: w.captcha.URL, GoogleIssuer: w.google.URL, Synth: w.synth, Files: w.files, Avatars: w.avatars})
 	must(t, err)
 	w.server = httptest.NewServer(w.app)
 	t.Cleanup(w.server.Close)
@@ -159,8 +161,12 @@ func (p *person) do(method, path string, body any) answer {
 	var payload []byte
 	if body != nil {
 		var err error
-		payload, err = json.Marshal(body)
-		must(t, err)
+		if raw, ok := body.([]byte); ok {
+			payload = raw
+		} else {
+			payload, err = json.Marshal(body)
+			must(t, err)
+		}
 	}
 	req, err := http.NewRequest(method, p.w.server.URL+base+path, bytes.NewReader(payload))
 	must(t, err)
@@ -228,11 +234,15 @@ func silence(n int) []byte {
 type memoryFiles struct {
 	mu   sync.Mutex
 	data map[string][]byte
+	err  error
 }
 
 func (f *memoryFiles) Put(_ context.Context, key string, b []byte) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
 	f.data[key] = b
 	return nil
 }

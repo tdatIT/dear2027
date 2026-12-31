@@ -17,6 +17,7 @@ const PARTS: [string, string[]][] = [
   ['Tài khoản', [
     'Khi bạn tạo tài khoản bằng username, link của bạn dùng chính username đó, nên ai có link đều thấy.',
     'Với username, hệ thống lưu username, email, tên hiển thị và mật khẩu đã băm. Email chỉ để giúp bạn lấy lại mật khẩu sau này, và không hiện cho ai khác. Với Google, hệ thống chỉ nhận tên và mã tài khoản, không đọc Gmail hay Drive.',
+    'Ảnh đại diện là tùy chọn. Ai có link của bạn cũng xem được ảnh này. Ảnh được cắt nhỏ trước khi lưu trên Cloudflare, và vị trí chụp trong file bị bỏ đi. Khi bạn đổi ảnh, gỡ ảnh hoặc xóa tài khoản, ảnh cũ bị xóa trong ít phút; máy đã xem ảnh có thể còn giữ bản tạm tối đa một ngày.',
     'Bạn xóa tài khoản lúc nào cũng được trong Cài đặt. Hộp thư và mọi tin trong đó sẽ bị xóa theo.',
     'Bản sao lưu được mã hóa giữ tối đa 7 ngày, nên dữ liệu đã xóa còn nằm trong đó tối đa chừng ấy.',
   ]],

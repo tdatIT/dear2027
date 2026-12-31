@@ -76,12 +76,45 @@ func (q *Queries) FinishAudioDeletion(ctx context.Context, objectKey string) err
 	return err
 }
 
+const finishAvatarDeletion = `-- name: FinishAvatarDeletion :exec
+DELETE FROM avatar_deletions WHERE object_key = $1
+`
+
+func (q *Queries) FinishAvatarDeletion(ctx context.Context, objectKey string) error {
+	_, err := q.db.Exec(ctx, finishAvatarDeletion, objectKey)
+	return err
+}
+
 const listAudioDeletions = `-- name: ListAudioDeletions :many
 SELECT object_key FROM audio_deletions ORDER BY queued_at LIMIT 500
 `
 
 func (q *Queries) ListAudioDeletions(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, listAudioDeletions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var object_key string
+		if err := rows.Scan(&object_key); err != nil {
+			return nil, err
+		}
+		items = append(items, object_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAvatarDeletions = `-- name: ListAvatarDeletions :many
+SELECT object_key FROM avatar_deletions ORDER BY queued_at LIMIT 500
+`
+
+func (q *Queries) ListAvatarDeletions(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAvatarDeletions)
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +232,15 @@ func (q *Queries) PurgeStaleAudio(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const queueAvatarDeletion = `-- name: QueueAvatarDeletion :exec
+INSERT INTO avatar_deletions (object_key) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) QueueAvatarDeletion(ctx context.Context, objectKey string) error {
+	_, err := q.db.Exec(ctx, queueAvatarDeletion, objectKey)
+	return err
 }
 
 const restoreMessage = `-- name: RestoreMessage :exec

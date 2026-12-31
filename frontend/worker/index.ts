@@ -1,6 +1,14 @@
 import type { PublicProfile } from '../src/api/types.ts'
 
+/** Phần của R2 mà Worker dùng tới. */
+export interface Bucket {
+  get(key: string): Promise<{ body: ReadableStream; httpEtag: string; size: number } | null>
+  put(key: string, value: ArrayBuffer, options: { httpMetadata: { contentType: string } }): Promise<unknown>
+  delete(key: string): Promise<void>
+}
+
 export interface Env {
+  AVATARS?: Bucket
   ASSETS: { fetch(request: Request): Promise<Response> }
   API_ORIGIN: string
   PROXY_SECRET?: string
@@ -8,6 +16,8 @@ export interface Env {
 
 const BASE = '/dear2027'
 const API = `${BASE}/api/`
+const AVATAR = `${BASE}/avatar/`
+const AVATAR_MAX = 2 * 1024 * 1024
 
 /** Header cho mọi lượt gọi backend. Luôn ghi đè giá trị mà trình duyệt gửi lên. */
 function backendHeaders(request: Request, env: Env, from?: Headers): Headers {
@@ -37,6 +47,55 @@ async function proxyApi(request: Request, env: Env, url: URL): Promise<Response>
       { status: 502, headers: { 'Cache-Control': 'no-store' } },
     )
   }
+}
+
+async function sameSecret(given: string | null, secret?: string): Promise<boolean> {
+  if (!given || !secret) return false
+  const hash = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
+  const [a, b] = await Promise.all([hash(given), hash(secret)])
+  return a.reduce((diff, x, i) => diff | (x ^ b[i]), 0) === 0
+}
+
+/**
+ * Ảnh đại diện trong R2. Ai có link cũng xem được. Chỉ backend, với PROXY_SECRET, được ghi và xóa:
+ * backend đã kiểm tra đăng nhập và vẽ lại ảnh trước khi gửi sang đây.
+ */
+async function avatar(request: Request, env: Env, url: URL): Promise<Response> {
+  const plain = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } })
+  const key = url.pathname.slice(AVATAR.length)
+  if (!env.AVATARS || !/^[0-9a-f]{32}\.jpg$/.test(key)) return plain(404)
+
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const file = await env.AVATARS.get(key)
+    if (!file) return plain(404)
+    const headers = {
+      'Content-Type': 'image/jpeg',
+      'Cache-Control': 'public, max-age=86400', // trang Quyền riêng tư hứa tối đa một ngày
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+      ETag: file.httpEtag,
+    }
+    const known = request.headers.get('If-None-Match') === file.httpEtag
+    if (known || request.method === 'HEAD') {
+      await file.body.cancel()
+      return new Response(null, { status: known ? 304 : 200, headers })
+    }
+    return new Response(file.body, { headers: { ...headers, 'Content-Length': String(file.size) } })
+  }
+
+  if (!(await sameSecret(request.headers.get('X-Dear-Proxy-Secret'), env.PROXY_SECRET))) return plain(403)
+  if (request.method === 'DELETE') {
+    await env.AVATARS.delete(key)
+    return plain(204)
+  }
+  if (request.method !== 'PUT') return plain(405)
+  if (Number(request.headers.get('Content-Length')) > AVATAR_MAX) return plain(413)
+  const data = await request.arrayBuffer()
+  const head = new Uint8Array(data.slice(0, 3))
+  if (data.byteLength > AVATAR_MAX) return plain(413)
+  if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return plain(415)
+  await env.AVATARS.put(key, data, { httpMetadata: { contentType: 'image/jpeg' } })
+  return plain(204)
 }
 
 const escapeHtml = (s: string) =>
@@ -84,6 +143,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname.startsWith(API)) return proxyApi(request, env, url)
+    if (url.pathname.startsWith(AVATAR)) return avatar(request, env, url)
     if (url.pathname === BASE) return Response.redirect(`${url.origin}${BASE}/${url.search}`, 301)
     if (url.pathname.startsWith(`${BASE}/u/`)) return profilePage(request, env, url)
     if (url.pathname.startsWith(`${BASE}/`)) return env.ASSETS.fetch(request)
