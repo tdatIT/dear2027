@@ -86,7 +86,7 @@ docker compose ps
 docker compose logs api
 ```
 
-Backend tự tạo bảng khi khởi động. Cất một bản `APP_SECRET` ở nơi khác: mất nó thì mọi mã khôi phục đã phát đều hỏng.
+Backend tự tạo bảng khi khởi động. Cất một bản `APP_SECRET` ở nơi khác: đổi giá trị này thì các lượt chặn người gửi đang có mất tác dụng.
 
 ## 5. Frontend
 

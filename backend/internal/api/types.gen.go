@@ -38,7 +38,6 @@ const (
 	ErrorCodeInternal           ErrorCode = "internal"
 	ErrorCodeInvalidCredentials ErrorCode = "invalid_credentials"
 	ErrorCodeInvalidCursor      ErrorCode = "invalid_cursor"
-	ErrorCodeInvalidRecovery    ErrorCode = "invalid_recovery"
 	ErrorCodeMessageReported    ErrorCode = "message_reported"
 	ErrorCodeNotAQuestion       ErrorCode = "not_a_question"
 	ErrorCodeNotFound           ErrorCode = "not_found"
@@ -67,8 +66,6 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeInvalidCredentials:
 		return true
 	case ErrorCodeInvalidCursor:
-		return true
-	case ErrorCodeInvalidRecovery:
 		return true
 	case ErrorCodeMessageReported:
 		return true
@@ -182,14 +179,6 @@ func (e StartGoogleParamsIntent) Valid() bool {
 	default:
 		return false
 	}
-}
-
-// AccountWithRecoveryCode defines model for AccountWithRecoveryCode.
-type AccountWithRecoveryCode struct {
-	Me Me `json:"me"`
-
-	// RecoveryCode Example: 7K4M-92QX-HT6P
-	RecoveryCode string `json:"recovery_code"`
 }
 
 // AnswerRequest defines model for AnswerRequest.
@@ -308,6 +297,11 @@ type MessageUpdate struct {
 	IsPublic bool `json:"is_public"`
 }
 
+// NewAccount defines model for NewAccount.
+type NewAccount struct {
+	Me Me `json:"me"`
+}
+
 // Password defines model for Password.
 type Password = string
 
@@ -400,18 +394,6 @@ type ReportRequest struct {
 
 // ReportRequestReason defines model for ReportRequest.Reason.
 type ReportRequestReason string
-
-// ResetRequest defines model for ResetRequest.
-type ResetRequest struct {
-	CaptchaToken string   `json:"captcha_token"`
-	NewPassword  Password `json:"new_password"`
-
-	// RecoveryCode Case, dashes and spaces do not matter.
-	//
-	// Example: 7K4M-92QX-HT6P
-	RecoveryCode string `json:"recovery_code"`
-	Username     string `json:"username"`
-}
 
 // SendMessageRequest defines model for SendMessageRequest.
 type SendMessageRequest struct {
@@ -508,9 +490,6 @@ type LoginJSONRequestBody = LoginRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
-
-// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
-type ResetPasswordJSONRequestBody = ResetRequest
 
 // DeleteMeJSONRequestBody defines body for DeleteMe for application/json ContentType.
 type DeleteMeJSONRequestBody = DeleteAccountRequest

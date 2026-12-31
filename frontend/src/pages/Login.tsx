@@ -49,7 +49,6 @@ export default function Login() {
             maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            action={<button type="button" className="-my-3 h-11 text-[15px] font-bold underline underline-offset-3" onClick={() => go('/dat-lai-mat-khau')}>Quên mật khẩu</button>}
           />
           <Alert>{error}</Alert>
           <button type="submit" className="btn" disabled={!ready}>Đăng nhập<Arrow /></button>

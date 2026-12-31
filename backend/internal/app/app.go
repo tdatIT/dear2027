@@ -101,7 +101,6 @@ func New(c config.Config, pool *pgxpool.Pool, out Outside) (*App, error) {
 		r.Get("/auth/username-availability", h(accounts.Availability))
 		r.Post("/auth/register", h(accounts.Register))
 		r.Post("/auth/login", h(accounts.Login))
-		r.Post("/auth/reset", h(accounts.Reset))
 		r.Post("/auth/logout", h(accounts.Logout))
 		r.Get("/auth/google", accounts.StartGoogle)
 		r.Get("/auth/google/callback", accounts.GoogleCallback)

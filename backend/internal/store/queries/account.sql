@@ -18,10 +18,6 @@ SELECT * FROM users WHERE username = @username::text;
 -- name: GetUserByGoogle :one
 SELECT * FROM users WHERE google_sub = @google_sub::text;
 
--- name: ReplaceCredentials :execrows
-UPDATE users SET password_hash = @password_hash::text, recovery_hash = @new_recovery_hash
-WHERE id = @id AND recovery_hash = @old_recovery_hash;
-
 -- name: DeleteUser :exec
 DELETE FROM users WHERE id = $1;
 
@@ -39,6 +35,3 @@ UPDATE sessions SET reauth_at = now() WHERE token_hash = $1;
 
 -- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = $1;
-
--- name: DeleteUserSessions :exec
-DELETE FROM sessions WHERE user_id = $1;

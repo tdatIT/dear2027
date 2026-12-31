@@ -124,13 +124,7 @@ func RandomText(n int) string {
 	return string(out)
 }
 
-// RecoveryCode returns a new code in the form XXXX-XXXX-XXXX.
-func RecoveryCode() string {
-	c := RandomText(12)
-	return c[:4] + "-" + c[4:8] + "-" + c[8:]
-}
-
-// Hasher makes keyed hashes, so that a leaked database alone cannot be matched to addresses or codes.
+// Hasher makes keyed hashes, so that a leaked database alone cannot be matched to addresses.
 type Hasher struct{ secret []byte }
 
 func NewHasher(secret string) Hasher { return Hasher{secret: []byte(secret)} }
@@ -140,11 +134,6 @@ func (h Hasher) Sum(purpose, value string) []byte {
 	m := hmac.New(sha256.New, h.secret)
 	m.Write([]byte(purpose + "\x00" + value))
 	return m.Sum(nil)
-}
-
-// Recovery hashes a recovery code however the person typed it.
-func (h Hasher) Recovery(code string) []byte {
-	return h.Sum("recovery", strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(code)))
 }
 
 // Sign adds a signature to a value that travels in a cookie; Verify takes it off again.

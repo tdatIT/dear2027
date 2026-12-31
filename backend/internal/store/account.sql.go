@@ -73,15 +73,6 @@ func (q *Queries) DeleteUser(ctx context.Context, id string) error {
 	return err
 }
 
-const deleteUserSessions = `-- name: DeleteUserSessions :exec
-DELETE FROM sessions WHERE user_id = $1
-`
-
-func (q *Queries) DeleteUserSessions(ctx context.Context, userID string) error {
-	_, err := q.db.Exec(ctx, deleteUserSessions, userID)
-	return err
-}
-
 const extendSession = `-- name: ExtendSession :exec
 UPDATE sessions SET expires_at = $2 WHERE token_hash = $1
 `
@@ -173,31 +164,6 @@ UPDATE sessions SET reauth_at = now() WHERE token_hash = $1
 func (q *Queries) MarkReauthenticated(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, markReauthenticated, tokenHash)
 	return err
-}
-
-const replaceCredentials = `-- name: ReplaceCredentials :execrows
-UPDATE users SET password_hash = $1::text, recovery_hash = $2
-WHERE id = $3 AND recovery_hash = $4
-`
-
-type ReplaceCredentialsParams struct {
-	PasswordHash    string
-	NewRecoveryHash []byte
-	ID              string
-	OldRecoveryHash []byte
-}
-
-func (q *Queries) ReplaceCredentials(ctx context.Context, arg ReplaceCredentialsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, replaceCredentials,
-		arg.PasswordHash,
-		arg.NewRecoveryHash,
-		arg.ID,
-		arg.OldRecoveryHash,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
 }
 
 const usernameExists = `-- name: UsernameExists :one

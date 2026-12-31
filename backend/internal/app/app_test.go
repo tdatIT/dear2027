@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -55,16 +56,15 @@ func registration(username string) object {
 	return object{"username": username, "password": "nammoi2027", "display_name": "Minh Ánh", "captcha_token": "good"}
 }
 
-// owner registers and returns the browser, the link and the recovery code.
-func (w *world) owner(username string) (p *person, slug, code string) {
+// owner registers and returns the browser and the link.
+func (w *world) owner(username string) (p *person, slug string) {
 	w.t.Helper()
 	p = w.person()
 	var out struct {
-		Me   meView `json:"me"`
-		Code string `json:"recovery_code"`
+		Me meView `json:"me"`
 	}
 	p.do("POST", "/auth/register", registration(username)).want(201).into(&out)
-	return p, out.Me.Profile.Slug, out.Code
+	return p, out.Me.Profile.Slug
 }
 
 func wish(body string) object {
@@ -101,9 +101,9 @@ func (w *world) exec(sql string, args ...any) {
 
 func TestRegisterAndSignIn(t *testing.T) {
 	w := newWorld(t)
-	p, slug, code := w.owner("minhanh")
-	if !strings.HasPrefix(slug, "minh-anh-") || len(slug) != len("minh-anh-7k2f") || len(code) != 14 {
-		t.Fatal(slug, code)
+	p, slug := w.owner("minhanh")
+	if !strings.HasPrefix(slug, "minh-anh-") || len(slug) != len("minh-anh-7k2f") {
+		t.Fatal(slug)
 	}
 	var me meView
 	p.do("GET", "/me", nil).want(200).into(&me)
@@ -150,7 +150,7 @@ func TestRegisterAndSignIn(t *testing.T) {
 
 func TestLoginLock(t *testing.T) {
 	w := newWorld(t)
-	owner, _, _ := w.owner("minhanh")
+	owner, _ := w.owner("minhanh")
 	p := w.person()
 	for range 5 {
 		p.do("POST", "/auth/login", object{"username": "minhanh", "password": "wrong"}).want(401)
@@ -165,30 +165,29 @@ func TestLoginLock(t *testing.T) {
 	}
 }
 
-func TestReset(t *testing.T) {
+func TestResetIsOff(t *testing.T) {
 	w := newWorld(t)
-	old, _, code := w.owner("minhanh")
 	p := w.person()
-	body := object{"username": "minhanh", "recovery_code": "AAAA-BBBB-CCCC", "new_password": "matkhaumoi", "captcha_token": "good"}
-	p.do("POST", "/auth/reset", body).want(401, "invalid_recovery")
-	body["recovery_code"] = strings.ToLower(strings.ReplaceAll(code, "-", " "))
-	var out struct {
-		Code string `json:"recovery_code"`
+	a := p.do("POST", "/auth/register", registration("minhanh")).want(201)
+	if strings.Contains(string(a.body), "recovery") {
+		t.Fatalf("a recovery code in %s", a.body)
 	}
-	p.do("POST", "/auth/reset", body).want(200).into(&out)
-	if out.Code == code || len(out.Code) != 14 {
-		t.Fatal(out.Code)
+	// Not through do: the path is no longer in openapi.yaml.
+	req := httptest.NewRequest("POST", base+"/auth/reset", strings.NewReader("{}"))
+	req.Header.Set("X-Dear-Proxy-Secret", secret)
+	req.Header.Set("X-Dear-Client-IP", "10.1.0.1")
+	req.Header.Set("Origin", origin)
+	res := httptest.NewRecorder()
+	w.app.ServeHTTP(res, req)
+	if res.Code != http.StatusNotFound {
+		t.Fatal(res.Code, res.Body)
 	}
-	p.do("GET", "/me", nil).want(200)
-	old.do("GET", "/me", nil).want(401)
-	p.do("POST", "/auth/reset", body).want(401) // works once
-	p.do("POST", "/auth/login", object{"username": "minhanh", "password": "nammoi2027"}).want(401)
-	p.do("POST", "/auth/login", object{"username": "minhanh", "password": "matkhaumoi"}).want(200)
+	w.person().do("POST", "/auth/login", object{"username": "minhanh", "password": "nammoi2027"}).want(200)
 }
 
 func TestProfile(t *testing.T) {
 	w := newWorld(t)
-	p, slug, _ := w.owner("minhanh")
+	p, slug := w.owner("minhanh")
 	greeting := strings.Repeat("ế", 90) // 270 bytes
 	var got profileView
 	p.do("PATCH", "/me/profile", object{"greeting": greeting, "avatar_color": "jade", "wishes_public": true}).want(200).into(&got)
@@ -210,7 +209,7 @@ func TestProfile(t *testing.T) {
 
 func TestAnonymousMessageKeepsNoName(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	sender := w.person()
 	m := wish("Chúc ngủ đủ giấc")
 	m["sender_name"] = "Tên Thật"
@@ -236,7 +235,7 @@ func TestAnonymousMessageKeepsNoName(t *testing.T) {
 
 func TestSendLimits(t *testing.T) {
 	w := newWorld(t)
-	_, slug, _ := w.owner("minhanh")
+	_, slug := w.owner("minhanh")
 	p := w.person()
 	path := "/profiles/" + slug + "/messages"
 	p.do("POST", path, wish(" \n ")).want(422)
@@ -255,7 +254,7 @@ func TestSendLimits(t *testing.T) {
 
 func TestPublicNeedsAllThreeConditions(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	owner.do("PATCH", "/me/profile", object{"wishes_public": true}).want(200)
 	visitor := w.person()
 	visitor.do("POST", "/profiles/"+slug+"/messages", wish("một")).want(204)
@@ -313,8 +312,8 @@ func TestPublicNeedsAllThreeConditions(t *testing.T) {
 
 func TestOwnershipAndSession(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
-	other, _, _ := w.owner("khac")
+	owner, slug := w.owner("minhanh")
+	other, _ := w.owner("khac")
 	w.person().do("POST", "/profiles/"+slug+"/messages", question("bí mật?")).want(204)
 	id := owner.inbox("").Items[0].ID
 	if len(other.inbox("").Items) != 0 {
@@ -356,7 +355,7 @@ func TestOriginAndProxy(t *testing.T) {
 
 func TestBlock(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	path := "/profiles/" + slug + "/messages"
 	sender := w.person()
 	sender.do("POST", path, wish("ẩn danh")).want(204)
@@ -388,7 +387,7 @@ func TestBlock(t *testing.T) {
 
 func TestSenderIDsAreErased(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	sender := w.person()
 	sender.do("POST", "/profiles/"+slug+"/messages", wish("cũ")).want(204)
 	w.person().do("POST", "/profiles/"+slug+"/messages", wish("mới")).want(204)
@@ -411,7 +410,7 @@ func TestSenderIDsAreErased(t *testing.T) {
 
 func TestPaging(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	owner.do("PATCH", "/me/profile", object{"wishes_public": true}).want(200)
 	for i := range 7 {
 		w.person().do("POST", "/profiles/"+slug+"/messages", wish(fmt.Sprint(i))).want(204)
@@ -446,7 +445,7 @@ func TestPaging(t *testing.T) {
 
 func TestAudio(t *testing.T) {
 	w := newWorld(t)
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	ask := object{"kind": "question", "body": "Bạn muốn học gì?", "anonymous": false, "sender_name": "Linh", "captcha_token": "good"}
 	for range 4 {
 		w.person().do("POST", "/profiles/"+slug+"/messages", ask).want(204)
@@ -496,7 +495,7 @@ func TestAudio(t *testing.T) {
 
 func TestAudioMonthlyQuota(t *testing.T) {
 	w := newWorld(t, func(c *config.Config) { c.TTSMonthlyChars = 15 })
-	owner, slug, _ := w.owner("minhanh")
+	owner, slug := w.owner("minhanh")
 	w.person().do("POST", "/profiles/"+slug+"/messages", question("mười ký tự")).want(204)
 	w.person().do("POST", "/profiles/"+slug+"/messages", question("mười ký tự")).want(204)
 	items := owner.inbox("").Items

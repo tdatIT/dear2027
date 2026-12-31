@@ -68,9 +68,7 @@ paths:
       tags: [auth]
       operationId: register
       summary: Create a username account and sign in
-      description: |
-        Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
-        `recovery_code` is returned only here and by `/auth/reset`; it cannot be read again.
+      description: Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
       requestBody:
         required: true
         content:
@@ -81,7 +79,7 @@ paths:
           description: Created. Sets `dear_session`.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AccountWithRecoveryCode' }
+              schema: { $ref: '#/components/schemas/NewAccount' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409':
           description: '`username_taken`'
@@ -108,31 +106,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/Invalid' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-
-  /auth/reset:
-    post:
-      tags: [auth]
-      operationId: resetPassword
-      summary: Set a new password with the recovery code
-      description: |
-        Signs every other device out, signs this one in, and replaces the recovery code. Show the new code
-        on the same screen as after registration. A wrong username and a wrong code both give
-        `invalid_recovery`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ResetRequest' }
-      responses:
-        '200':
-          description: Changed. Sets `dear_session`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AccountWithRecoveryCode' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Invalid' }
@@ -504,7 +477,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/InboxMessage' }
     Unauthorized:
-      description: '`unauthenticated`, `invalid_credentials` or `invalid_recovery`'
+      description: '`unauthenticated` or `invalid_credentials`'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -545,7 +518,6 @@ components:
         - bad_request
         - unauthenticated
         - invalid_credentials
-        - invalid_recovery
         - origin_not_allowed
         - captcha_failed
         - sender_blocked
@@ -633,18 +605,6 @@ components:
       properties:
         username: { type: string, maxLength: 49 }
         password: { type: string, format: password, maxLength: 128 }
-    ResetRequest:
-      type: object
-      required: [username, recovery_code, new_password, captcha_token]
-      properties:
-        username: { type: string, maxLength: 49 }
-        recovery_code:
-          type: string
-          maxLength: 32
-          description: Case, dashes and spaces do not matter.
-          example: 7K4M-92QX-HT6P
-        new_password: { $ref: '#/components/schemas/Password' }
-        captcha_token: { type: string, maxLength: 2048 }
     DeleteAccountRequest:
       type: object
       properties:
@@ -661,12 +621,11 @@ components:
           type: string
           description: Only for a username account
         profile: { $ref: '#/components/schemas/Profile' }
-    AccountWithRecoveryCode:
+    NewAccount:
       type: object
-      required: [me, recovery_code]
+      required: [me]
       properties:
         me: { $ref: '#/components/schemas/Me' }
-        recovery_code: { type: string, example: 7K4M-92QX-HT6P }
 
     Profile:
       type: object

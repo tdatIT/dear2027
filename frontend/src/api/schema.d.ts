@@ -50,7 +50,6 @@ export interface paths {
         /**
          * Create a username account and sign in
          * @description Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
-         *     `recovery_code` is returned only here and by `/auth/reset`; it cannot be read again.
          */
         post: operations["register"];
         delete?: never;
@@ -73,28 +72,6 @@ export interface paths {
          * @description A wrong username and a wrong password give the same `invalid_credentials`.
          */
         post: operations["login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set a new password with the recovery code
-         * @description Signs every other device out, signs this one in, and replaces the recovery code. Show the new code
-         *     on the same screen as after registration. A wrong username and a wrong code both give
-         *     `invalid_recovery`.
-         */
-        post: operations["resetPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -408,7 +385,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "invalid_credentials" | "invalid_recovery" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
+        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
         Error: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -458,16 +435,6 @@ export interface components {
             /** Format: password */
             password: string;
         };
-        ResetRequest: {
-            username: string;
-            /**
-             * @description Case, dashes and spaces do not matter.
-             * @example 7K4M-92QX-HT6P
-             */
-            recovery_code: string;
-            new_password: components["schemas"]["Password"];
-            captcha_token: string;
-        };
         DeleteAccountRequest: {
             /** Format: password */
             password?: string;
@@ -479,10 +446,8 @@ export interface components {
             username?: string;
             profile: components["schemas"]["Profile"];
         };
-        AccountWithRecoveryCode: {
+        NewAccount: {
             me: components["schemas"]["Me"];
-            /** @example 7K4M-92QX-HT6P */
-            recovery_code: string;
         };
         Profile: {
             /** @example minh-anh-7k2f */
@@ -598,7 +563,7 @@ export interface components {
                 "application/json": components["schemas"]["InboxMessage"];
             };
         };
-        /** @description `unauthenticated`, `invalid_credentials` or `invalid_recovery` */
+        /** @description `unauthenticated` or `invalid_credentials` */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -730,7 +695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountWithRecoveryCode"];
+                    "application/json": components["schemas"]["NewAccount"];
                 };
             };
             403: components["responses"]["Forbidden"];
@@ -767,34 +732,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["Invalid"];
-            429: components["responses"]["RateLimited"];
-        };
-    };
-    resetPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetRequest"];
-            };
-        };
-        responses: {
-            /** @description Changed. Sets `dear_session`. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountWithRecoveryCode"];
                 };
             };
             401: components["responses"]["Unauthorized"];

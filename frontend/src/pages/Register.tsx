@@ -7,12 +7,11 @@ import { Art } from '../components/Art'
 import { useCaptcha } from '../components/Captcha'
 import { CopyLink } from '../components/CopyLink'
 import { Arrow } from '../components/icons'
-import { Recovery } from '../components/Recovery'
 import { Blank, Shell } from '../components/Shell'
 import { Alert, Avatar, ColorPicker, Divider, Field, GoogleButton, Heading, Notice, Panel, SwitchRow, UsernameField } from '../components/ui'
 import { IN_APP_NOTE, inAppBrowser, passwordOk, showUrl, usernameOk } from '../lib/util'
 
-type Step = 'username' | 'name' | 'password' | 'recovery' | 'greeting' | 'public' | 'share'
+type Step = 'username' | 'name' | 'password' | 'greeting' | 'public' | 'share'
 const ORDER: Step[] = ['username', 'name', 'password', 'greeting', 'public']
 const GREETING = 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!'
 
@@ -51,7 +50,6 @@ export default function Register() {
   const [pickedColor, setColor] = useState<AvatarColor | null>(null)
   const [wishes, setWishes] = useState(true)
   const [questions, setQuestions] = useState(false)
-  const [code, setCode] = useState('')
   const [taken, setTaken] = useState<{ username: string; suggestion?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -97,8 +95,7 @@ export default function Register() {
     try {
       const r = await api.register({ username, password, display_name: name.trim(), captcha_token })
       cache.signIn(r.me)
-      setCode(r.recovery_code)
-      to('recovery')
+      to('greeting')
     } catch (e) {
       if (e instanceof ApiError && e.code === 'username_taken') {
         setTaken({ username })
@@ -117,8 +114,6 @@ export default function Register() {
     to('share')
   })
 
-  if (step === 'recovery') return <Recovery code={code} onDone={() => to('greeting')} />
-
   const index = ORDER.indexOf(step)
   const afterAccount = index >= 3 || step === 'share'
   const at = resumed ? (index >= 3 ? index : 2) : index + 1
@@ -126,8 +121,7 @@ export default function Register() {
     username: () => go('/'),
     name: resumed ? undefined : () => to('username'),
     password: () => to('name'),
-    recovery: undefined,
-    greeting: () => to(code ? 'recovery' : 'name'),
+    greeting: resumed ? () => to('name') : undefined, // vừa tạo tài khoản xong thì không quay lại bước mật khẩu
     public: () => to('greeting'),
     share: undefined,
   }[step]

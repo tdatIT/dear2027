@@ -44,10 +44,10 @@ export async function mockFetch(request: Request): Promise<Response> {
     const username = url.searchParams.get('username')
     return json(username === 'linh' ? { available: false, suggestion: 'linh2027' } : { available: true })
   }
-  if (key === 'POST /auth/register' || key === 'POST /auth/reset') {
+  if (key === 'POST /auth/register') {
     signedIn = true
     if (body.display_name) { me.profile.display_name = body.display_name; me.profile.onboarded = false }
-    return json({ me, recovery_code: '7K4M-92QX-HT6P' })
+    return json({ me }, 201)
   }
   if (key === 'POST /auth/login') {
     if (body.password === 'saisaisai') return fail(401, 'invalid_credentials', 'Username hoặc mật khẩu chưa đúng.')

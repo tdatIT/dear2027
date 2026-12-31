@@ -13,7 +13,6 @@ import { ThemeProvider } from './theme'
 
 const Register = lazy(() => import('./pages/Register'))
 const Login = lazy(() => import('./pages/Login'))
-const Reset = lazy(() => import('./pages/Reset'))
 const Inbox = lazy(() => import('./pages/Inbox'))
 const Listen = lazy(() => import('./pages/Listen'))
 const ShareImage = lazy(() => import('./pages/ShareImage'))
@@ -57,7 +56,6 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/dang-ky" element={<Register />} />
               <Route path="/dang-nhap" element={<Login />} />
-              <Route path="/dat-lai-mat-khau" element={<Reset />} />
               <Route path="/hop-thu" element={<Owner>{(me) => <Inbox me={me} />}</Owner>} />
               <Route path="/hop-thu/nghe" element={<Owner>{() => <Listen />}</Owner>} />
               <Route path="/hop-thu/anh/:id" element={<Owner>{(me) => <ShareImage me={me} />}</Owner>} />

@@ -31,7 +31,7 @@ Each test makes and drops its own database. Every answer is checked against `ope
 
 | Path | What |
 | --- | --- |
-| `internal/account` | Registration, sign-in, Google, recovery code, sessions, deletion |
+| `internal/account` | Registration, sign-in, Google, sessions, deletion |
 | `internal/profile` | Owner's profile, public page |
 | `internal/message` | Sending, inbox, answers, spoken questions |
 | `internal/moderation` | Block, report, erasing old data |

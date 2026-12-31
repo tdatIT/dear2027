@@ -1,8 +1,9 @@
-// Package account handles registration, sign-in, recovery, sessions and account deletion.
+// Package account handles registration, sign-in, sessions and account deletion.
 package account
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"net/http"
 	"strconv"
@@ -171,9 +172,8 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	code := security.RecoveryCode()
 	id, err := s.create(ctx, name, func(q *store.Queries) (string, error) {
-		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, PasswordHash: hash, RecoveryHash: s.Hasher.Recovery(code)})
+		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, PasswordHash: hash, RecoveryHash: unusedRecoveryHash()})
 	})
 	if violated(err) != "" {
 		return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameTaken, "Username này đã có người dùng.")
@@ -181,25 +181,31 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return s.enter(w, r, id, http.StatusCreated, code)
-}
-
-// enter opens a session and answers with the account, plus the recovery code when there is a new one.
-func (s *Service) enter(w http.ResponseWriter, r *http.Request, userID string, status int, code string) error {
-	me, err := s.me(r.Context(), userID)
+	me, err := s.enter(w, r, id)
 	if err != nil {
 		return err
 	}
-	if err := s.openSession(w, r, userID); err != nil {
-		return err
-	}
-	if code == "" {
-		return httpx.JSON(w, status, me)
-	}
-	return httpx.JSON(w, status, api.AccountWithRecoveryCode{Me: me, RecoveryCode: code})
+	return httpx.JSON(w, http.StatusCreated, api.NewAccount{Me: me})
 }
 
-// guess counts one try at a password or recovery code. The per-person key is cleared after a success.
+// unusedRecoveryHash fills users.recovery_hash, which the schema requires for a username account.
+// Password reset is switched off until it works by email, so no code matches this value.
+func unusedRecoveryHash() []byte {
+	b := make([]byte, 32)
+	rand.Read(b)
+	return b
+}
+
+// enter opens a session and returns the account.
+func (s *Service) enter(w http.ResponseWriter, r *http.Request, userID string) (api.Me, error) {
+	me, err := s.me(r.Context(), userID)
+	if err != nil {
+		return api.Me{}, err
+	}
+	return me, s.openSession(w, r, userID)
+}
+
+// guess counts one try at a password. The per-person key is cleared after a success.
 func (s *Service) guess(ctx context.Context, what, username string) (clear func() error, err error) {
 	own := s.key(what, username+"\x00"+httpx.ClientNet(ctx))
 	err = s.Limiter.Hit(ctx,
@@ -234,7 +240,11 @@ func (s *Service) Login(w http.ResponseWriter, r *http.Request) error {
 	if err := clear(); err != nil {
 		return err
 	}
-	return s.enter(w, r, u.ID, http.StatusOK, "")
+	me, err := s.enter(w, r, u.ID)
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, me)
 }
 
 // checkPassword takes the same time whether or not the user exists.
@@ -244,62 +254,6 @@ func (s *Service) checkPassword(ctx context.Context, u store.User, password stri
 		hash = *u.PasswordHash
 	}
 	return s.Passwords.Check(ctx, password, hash)
-}
-
-// Reset answers POST /auth/reset.
-func (s *Service) Reset(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	var in api.ResetRequest
-	if err := httpx.Decode(w, r, &in); err != nil {
-		return err
-	}
-	bad := map[string]string{}
-	checkPassword(in.NewPassword, bad, "new_password")
-	if len(bad) > 0 {
-		return httpx.Invalid(bad)
-	}
-	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
-	clear, err := s.guess(ctx, "reset", in.Username)
-	if err != nil {
-		return err
-	}
-	if err := s.Captcha.Check(ctx, in.CaptchaToken); err != nil {
-		return err
-	}
-	// Hashing first keeps the answer equally slow for an unknown username.
-	hash, err := s.Passwords.Hash(ctx, in.NewPassword)
-	if err != nil {
-		return err
-	}
-	u, err := s.Queries.GetUserByUsername(ctx, in.Username)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	code := security.RecoveryCode()
-	changed := false
-	if u.ID != "" {
-		err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-			q := s.Queries.WithTx(tx)
-			n, err := q.ReplaceCredentials(ctx, store.ReplaceCredentialsParams{
-				ID: u.ID, PasswordHash: hash, OldRecoveryHash: s.Hasher.Recovery(in.RecoveryCode), NewRecoveryHash: s.Hasher.Recovery(code),
-			})
-			if err != nil || n == 0 {
-				return err
-			}
-			changed = true
-			return q.DeleteUserSessions(ctx, u.ID)
-		})
-		if err != nil {
-			return err
-		}
-	}
-	if !changed {
-		return httpx.Fail(http.StatusUnauthorized, api.ErrorCodeInvalidRecovery, "Username hoặc mã khôi phục chưa đúng.")
-	}
-	if err := clear(); err != nil {
-		return err
-	}
-	return s.enter(w, r, u.ID, http.StatusOK, code)
 }
 
 // Me answers GET /me.

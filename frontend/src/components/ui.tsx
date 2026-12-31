@@ -24,16 +24,9 @@ export const Notice = ({ children }: { children: ReactNode }) => (
   <p className="rounded-[18px] px-4 py-3.5 text-[15px] leading-[1.45] text-pretty" style={{ background: 'var(--ans)', color: 'var(--sf-ink)' }}>{children}</p>
 )
 
-export const Field = ({ label, id, action, ...input }: { label: string; id: string; action?: ReactNode } & ComponentProps<'input'>) => (
+export const Field = ({ label, id, ...input }: { label: string; id: string } & ComponentProps<'input'>) => (
   <>
-    {action ? (
-      <div className="flex items-center justify-between">
-        <label htmlFor={id} className="label">{label}</label>
-        {action}
-      </div>
-    ) : (
-      <label htmlFor={id} className="label">{label}</label>
-    )}
+    <label htmlFor={id} className="label">{label}</label>
     <input id={id} type="text" className="field" {...input} />
   </>
 )
