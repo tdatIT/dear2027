@@ -197,6 +197,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the password of a username account
+         * @description Signs the account out on every other device. A wrong `current_password` gives
+         *     `401 invalid_credentials`. A Google account gets `409 no_password`.
+         */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -491,7 +512,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "account_changed" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "username_already_set" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
+        ErrorCode: "validation_failed" | "invalid_cursor" | "bad_request" | "unauthenticated" | "account_changed" | "invalid_credentials" | "origin_not_allowed" | "captcha_failed" | "sender_blocked" | "reauth_required" | "not_found" | "username_taken" | "username_already_set" | "no_password" | "message_reported" | "not_a_question" | "sender_unknown" | "rate_limited" | "tts_daily_limit" | "tts_failed" | "tts_unavailable" | "internal";
         Error: {
             error: {
                 code: components["schemas"]["ErrorCode"];
@@ -555,6 +576,11 @@ export interface components {
             username: string;
             /** Format: password */
             password: string;
+        };
+        PasswordChange: {
+            /** Format: password */
+            current_password: string;
+            new_password: components["schemas"]["Password"];
         };
         DeleteAccountRequest: {
             /** Format: password */
@@ -1049,6 +1075,33 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["RateLimited"];
         };

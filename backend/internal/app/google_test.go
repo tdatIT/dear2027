@@ -137,6 +137,7 @@ func TestGoogle(t *testing.T) {
 	}
 	choose("hoang.yen").want(200)
 	choose("yen2027").want(409, "username_already_set")
+	p.do("PUT", "/me/password", map[string]any{"current_password": "", "new_password": "nammoi2027"}).want(409, "no_password")
 	for _, link := range []string{slug, "hoang.yen"} { // the shared link still opens the page and takes messages
 		var page profileView
 		w.person().do("GET", "/profiles/"+link, nil).want(200).into(&page)

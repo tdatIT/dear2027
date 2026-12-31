@@ -158,9 +158,12 @@ docker compose exec api /dear2027 reports                     # các tin bị b�
 docker compose exec api /dear2027 reports dismiss ID          # báo cáo không đúng, trả tin về riêng tư
 docker compose exec api /dear2027 reports remove ID           # xóa tin
 docker compose exec api /dear2027 admin password              # tạo tài khoản admin hoặc đổi mật khẩu, rồi in ra
+docker compose exec api /dear2027 user password USERNAME      # đặt lại mật khẩu cho một tài khoản, rồi in ra
 ```
 
 Trang admin ở `https://web.4tlab.com/dear2027/quan-tri`: số tài khoản, số tin, và các tin bị báo cáo kèm nút bỏ qua và xóa. Đăng nhập bằng username `admin`. Mật khẩu ngẫu nhiên chỉ hiện một lần khi chạy lệnh `admin password`; chạy lại lệnh thì mật khẩu cũ hết hiệu lực và mọi máy đang đăng nhập admin bị thoát ra.
+
+Lệnh `user password` dùng khi chủ tài khoản quên mật khẩu, vì app chưa có cách lấy lại qua email. Xác nhận đúng chủ rồi mới chạy: ai cầm mật khẩu mới cũng đọc được hộp thư. Mật khẩu chỉ hiện một lần, mọi máy đang đăng nhập bị thoát ra, và chủ tài khoản tự đổi lại trong Cài đặt. Tài khoản Google không có mật khẩu nên lệnh sẽ báo lỗi.
 
 ## Metrics và log
 

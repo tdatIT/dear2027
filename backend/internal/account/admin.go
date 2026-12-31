@@ -11,6 +11,42 @@ import (
 	"github.com/tdatIT/dear2027/backend/internal/store"
 )
 
+// ResetPassword gives an ordinary account a new random password and signs it out everywhere. It is for the
+// command line only: whoever runs it must know that the request really comes from the owner.
+func (s *Service) ResetPassword(ctx context.Context, username string) (string, error) {
+	u, err := s.Queries.GetUserByUsername(ctx, username)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", fmt.Errorf("no account has the username %q", username)
+	case err != nil:
+		return "", err
+	case u.IsAdmin:
+		return "", errors.New("this is the admin account; use: admin password")
+	case u.GoogleSub != nil:
+		return "", fmt.Errorf("%q signs in with Google and has no password", username)
+	}
+	password := security.RandomText(16)
+	return password, s.setPassword(ctx, u.ID, password, nil)
+}
+
+// setPassword also ends every session of the user except the one to keep, if any.
+func (s *Service) setPassword(ctx context.Context, userID, password string, keep []byte) error {
+	hash, err := s.Passwords.Hash(ctx, password)
+	if err != nil {
+		return err
+	}
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		q := s.Queries.WithTx(tx)
+		if err := q.SetPassword(ctx, store.SetPasswordParams{ID: userID, PasswordHash: hash}); err != nil {
+			return err
+		}
+		if keep == nil {
+			return q.DeleteUserSessions(ctx, userID)
+		}
+		return q.DeleteOtherSessions(ctx, store.DeleteOtherSessionsParams{UserID: userID, Keep: keep})
+	})
+}
+
 // AdminUsername is the one account that opens the admin page.
 const AdminUsername = "admin"
 

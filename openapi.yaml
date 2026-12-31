@@ -238,6 +238,28 @@ paths:
         '422': { $ref: '#/components/responses/Invalid' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /me/password:
+    put:
+      tags: [me]
+      security: [{ session: [] }]
+      operationId: changePassword
+      summary: Change the password of a username account
+      description: |
+        Signs the account out on every other device. A wrong `current_password` gives
+        `401 invalid_credentials`. A Google account gets `409 no_password`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordChange' }
+      responses:
+        '204': { description: Changed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /me/profile:
     patch:
       tags: [me]
@@ -666,6 +688,7 @@ components:
         - not_found
         - username_taken
         - username_already_set
+        - no_password
         - message_reported
         - not_a_question
         - sender_unknown
@@ -762,6 +785,12 @@ components:
       properties:
         username: { type: string, maxLength: 49 }
         password: { type: string, format: password, maxLength: 128 }
+    PasswordChange:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: { type: string, format: password, maxLength: 128 }
+        new_password: { $ref: '#/components/schemas/Password' }
     DeleteAccountRequest:
       type: object
       properties:

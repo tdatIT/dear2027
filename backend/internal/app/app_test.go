@@ -677,3 +677,52 @@ func TestAdminNameTaken(t *testing.T) {
 	owner.do("GET", "/admin/overview", nil).want(404)
 	owner.do("POST", "/auth/login", object{"username": "admin", "password": "nammoi2027"}).want(200)
 }
+
+func TestResetPassword(t *testing.T) {
+	w := newWorld(t)
+	owner, _ := w.owner("minhanh")
+	other, _ := w.owner("hoa")
+	accounts := &account.Service{Pool: w.pool, Queries: store.New(w.pool), Passwords: security.NewPasswords(1)}
+	password, err := accounts.ResetPassword(t.Context(), "minhanh")
+	must(t, err)
+	owner.do("GET", "/me", nil).want(401)
+	owner.do("POST", "/auth/login", object{"username": "minhanh", "password": "nammoi2027"}).want(401, "invalid_credentials")
+	owner.do("POST", "/auth/login", object{"username": "minhanh", "password": password}).want(200)
+	other.do("GET", "/me", nil).want(200)
+
+	admin, err := accounts.NewAdminPassword(t.Context())
+	must(t, err)
+	w.exec("INSERT INTO users (google_sub, username) VALUES ('g', 'yen')")
+	for _, name := range []string{"khongco", "admin", "yen"} {
+		if password, err := accounts.ResetPassword(t.Context(), name); err == nil || password != "" {
+			t.Error(name, "got a password")
+		}
+	}
+	w.person().do("POST", "/auth/login", object{"username": "admin", "password": admin}).want(200)
+}
+
+func TestChangePassword(t *testing.T) {
+	w := newWorld(t)
+	here, _ := w.owner("minhanh")
+	there := w.person()
+	login := func(p *person, password string) answer {
+		return p.do("POST", "/auth/login", object{"username": "minhanh", "password": password})
+	}
+	login(there, "nammoi2027").want(200)
+	change := func(current, next string) answer {
+		return here.do("PUT", "/me/password", object{"current_password": current, "new_password": next})
+	}
+	change("nammoi2027", "ngan").want(422, "validation_failed")
+	change("saisaisai", "matkhaumoi").want(401, "invalid_credentials")
+	there.do("GET", "/me", nil).want(200)
+	change("nammoi2027", "matkhaumoi").want(204)
+	here.do("GET", "/me", nil).want(200)
+	there.do("GET", "/me", nil).want(401)
+	login(there, "nammoi2027").want(401, "invalid_credentials")
+	login(there, "matkhaumoi").want(200)
+	for range 5 {
+		change("saisaisai", "matkhaumoi2").want(401)
+	}
+	change("matkhaumoi", "matkhaumoi2").want(429, "rate_limited")
+	w.person().do("PUT", "/me/password", object{"current_password": "a", "new_password": "matkhaumoi"}).want(401, "unauthenticated")
+}

@@ -310,6 +310,50 @@ func usernameTaken() error {
 	return httpx.Fail(http.StatusConflict, api.ErrorCodeUsernameTaken, "Username này đã có người dùng.")
 }
 
+// ChangePassword answers PUT /me/password. Other devices are signed out; this one stays in.
+func (s *Service) ChangePassword(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	var in api.PasswordChange
+	if err := httpx.Decode(w, r, &in); err != nil {
+		return err
+	}
+	bad := map[string]string{}
+	checkPassword(in.NewPassword, bad, "new_password")
+	if len(bad) > 0 {
+		return httpx.Invalid(bad)
+	}
+	session := sessionFrom(ctx)
+	u, err := s.Queries.GetUser(ctx, session.UserID)
+	if err != nil {
+		return err
+	}
+	if u.GoogleSub != nil {
+		return httpx.Fail(http.StatusConflict, api.ErrorCodeNoPassword, "Bạn đăng nhập bằng Google nên không có mật khẩu ở đây.")
+	}
+	if err := s.confirm(ctx, "change-password", u, in.CurrentPassword); err != nil {
+		return err
+	}
+	if err := s.setPassword(ctx, u.ID, in.NewPassword, session.TokenHash); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// confirm checks the password of someone who is already signed in, before a change that matters.
+func (s *Service) confirm(ctx context.Context, what string, u store.User, password string) error {
+	clear, err := s.guess(ctx, what, *u.Username)
+	if err != nil {
+		return err
+	}
+	if ok, err := s.checkPassword(ctx, u, password); err != nil {
+		return err
+	} else if !ok {
+		return httpx.Fail(http.StatusUnauthorized, api.ErrorCodeInvalidCredentials, "Mật khẩu chưa đúng.")
+	}
+	return clear()
+}
+
 // Me answers GET /me.
 func (s *Service) Me(w http.ResponseWriter, r *http.Request) error {
 	me, err := s.me(r.Context(), UserID(r.Context()))
@@ -336,20 +380,11 @@ func (s *Service) Delete(w http.ResponseWriter, r *http.Request) error {
 			return httpx.Fail(http.StatusForbidden, api.ErrorCodeReauthRequired, "Bạn xác nhận lại qua Google trước khi xóa nhé.")
 		}
 	} else {
-		clear, err := s.guess(ctx, "delete", *u.Username)
-		if err != nil {
-			return err
-		}
 		password := ""
 		if in.Password != nil {
 			password = *in.Password
 		}
-		if ok, err := s.checkPassword(ctx, u, password); err != nil {
-			return err
-		} else if !ok {
-			return httpx.Fail(http.StatusUnauthorized, api.ErrorCodeInvalidCredentials, "Mật khẩu chưa đúng.")
-		}
-		if err := clear(); err != nil {
+		if err := s.confirm(ctx, "delete", u, password); err != nil {
 			return err
 		}
 	}

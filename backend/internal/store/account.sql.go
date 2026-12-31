@@ -78,6 +78,20 @@ func (q *Queries) CreateUsernameUser(ctx context.Context, arg CreateUsernameUser
 	return id, err
 }
 
+const deleteOtherSessions = `-- name: DeleteOtherSessions :exec
+DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2
+`
+
+type DeleteOtherSessionsParams struct {
+	UserID string
+	Keep   []byte
+}
+
+func (q *Queries) DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) error {
+	_, err := q.db.Exec(ctx, deleteOtherSessions, arg.UserID, arg.Keep)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = $1
 `
@@ -192,6 +206,20 @@ UPDATE sessions SET reauth_at = now() WHERE token_hash = $1
 
 func (q *Queries) MarkReauthenticated(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, markReauthenticated, tokenHash)
+	return err
+}
+
+const setPassword = `-- name: SetPassword :exec
+UPDATE users SET password_hash = $1::text WHERE id = $2
+`
+
+type SetPasswordParams struct {
+	PasswordHash string
+	ID           string
+}
+
+func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
+	_, err := q.db.Exec(ctx, setPassword, arg.PasswordHash, arg.ID)
 	return err
 }
 

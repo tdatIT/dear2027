@@ -40,6 +40,7 @@ const (
 	ErrorCodeInvalidCredentials ErrorCode = "invalid_credentials"
 	ErrorCodeInvalidCursor      ErrorCode = "invalid_cursor"
 	ErrorCodeMessageReported    ErrorCode = "message_reported"
+	ErrorCodeNoPassword         ErrorCode = "no_password"
 	ErrorCodeNotAQuestion       ErrorCode = "not_a_question"
 	ErrorCodeNotFound           ErrorCode = "not_found"
 	ErrorCodeOriginNotAllowed   ErrorCode = "origin_not_allowed"
@@ -72,6 +73,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeInvalidCursor:
 		return true
 	case ErrorCodeMessageReported:
+		return true
+	case ErrorCodeNoPassword:
 		return true
 	case ErrorCodeNotAQuestion:
 		return true
@@ -352,6 +355,12 @@ type OpenReport struct {
 // Password defines model for Password.
 type Password = string
 
+// PasswordChange defines model for PasswordChange.
+type PasswordChange struct {
+	CurrentPassword string   `json:"current_password"`
+	NewPassword     Password `json:"new_password"`
+}
+
 // Profile defines model for Profile.
 type Profile struct {
 	// AvatarColor gold #F7C64F "Vàng kim", coral #D9443A "Đỏ hồng", jade #5FB89A "Xanh ngọc", red #B5121B "Đỏ son"
@@ -577,6 +586,9 @@ type AnswerMessageJSONRequestBody = AnswerRequest
 
 // ReportMessageJSONRequestBody defines body for ReportMessage for application/json ContentType.
 type ReportMessageJSONRequestBody = ReportRequest
+
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody = PasswordChange
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = ProfileUpdate

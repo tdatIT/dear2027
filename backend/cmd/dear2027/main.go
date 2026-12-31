@@ -31,6 +31,7 @@ const usage = `dear2027 [command]
   reports dismiss <id>   the report was not justified; the message goes back to private
   reports remove <id>    delete the reported message
   admin password         make the admin account, or give it a new password, and print it
+  user password <name>   give an account a new random password, print it, and sign the account out everywhere
   health                 check a running server, for Docker
 `
 
@@ -70,6 +71,8 @@ func run(ctx context.Context, args []string) error {
 		return reports(ctx, &moderation.Service{Pool: pool, Queries: store.New(pool)}, args[1:])
 	case "admin":
 		return adminPassword(ctx, pool, args[1:])
+	case "user":
+		return userPassword(ctx, pool, args[1:])
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])
@@ -145,13 +148,29 @@ func adminPassword(ctx context.Context, pool *pgxpool.Pool, args []string) error
 	if len(args) != 1 || args[0] != "password" {
 		return errors.New("use: admin password")
 	}
-	s := &account.Service{Pool: pool, Queries: store.New(pool), Passwords: security.NewPasswords(1)}
-	password, err := s.NewAdminPassword(ctx)
+	password, err := accounts(pool).NewAdminPassword(ctx)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("username: %s\npassword: %s\n", account.AdminUsername, password)
 	return nil
+}
+
+// userPassword prints to the terminal only, like adminPassword.
+func userPassword(ctx context.Context, pool *pgxpool.Pool, args []string) error {
+	if len(args) != 2 || args[0] != "password" {
+		return errors.New("use: user password <username>")
+	}
+	password, err := accounts(pool).ResetPassword(ctx, args[1])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("username: %s\npassword: %s\n", args[1], password)
+	return nil
+}
+
+func accounts(pool *pgxpool.Pool) *account.Service {
+	return &account.Service{Pool: pool, Queries: store.New(pool), Passwords: security.NewPasswords(1)}
 }
 
 func health(ctx context.Context) error {

@@ -69,6 +69,7 @@ export const api = {
   login: (body: { username: string; password: string }) => run(client.POST('/auth/login', { body })),
   logout: () => run(client.POST('/auth/logout')),
   chooseUsername: (username: string) => run(client.PUT('/me/username', { body: { username } })),
+  changePassword: (body: { current_password: string; new_password: string }) => run(client.PUT('/me/password', { body })),
   updateProfile: (body: paths['/me/profile']['patch']['requestBody']['content']['application/json']) =>
     run(client.PATCH('/me/profile', { body })),
   uploadAvatar: (picture: Blob) =>

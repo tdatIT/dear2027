@@ -7,7 +7,7 @@ import { AvatarEditor } from '../components/AvatarEditor'
 import { CopyLink } from '../components/CopyLink'
 import { Shell } from '../components/Shell'
 import { Alert, Field, GoogleButton, Heading, Panel, Sheet, SwitchRow } from '../components/ui'
-import { GOOGLE_ERRORS, showUrl } from '../lib/util'
+import { GOOGLE_ERRORS, passwordOk, showUrl } from '../lib/util'
 
 const say = (e: unknown) => (e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'Có lỗi xảy ra. Bạn thử lại nhé.')
 
@@ -47,6 +47,46 @@ function DeleteAccount({ me, confirmed, failure, onClose }: { me: Me; confirmed:
   )
 }
 
+function ChangePassword({ username, onClose }: { username: string; onClose: () => void }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+  const change = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await api.changePassword({ current_password: current, new_password: next })
+      setDone(true)
+    } catch (e) {
+      setError(say(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet title={done ? 'Đã đổi mật khẩu' : 'Đổi mật khẩu'} onClose={onClose}>
+      {done ? (
+        <>
+          <p role="status" className="text-[15px] leading-normal">Các máy khác đang đăng nhập đã bị thoát ra. Lần sau bạn dùng mật khẩu mới nhé.</p>
+          <button type="button" className="btn" onClick={onClose}>Xong</button>
+        </>
+      ) : (
+        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (current && passwordOk(next) && !busy) void change() }}>
+          <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
+          <Field id="old-pw" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" maxLength={128} value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <Field id="new-pw" label="Mật khẩu mới" type="password" autoComplete="new-password" maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} />
+          {next !== '' && !passwordOk(next) && <Alert>Mật khẩu cần ít nhất 8 ký tự.</Alert>}
+          <Alert>{error}</Alert>
+          <button type="submit" className="btn" disabled={busy || !current || !passwordOk(next)}>Đổi mật khẩu</button>
+          <button type="button" className="min-h-12 text-base font-bold" onClick={onClose}>Hủy</button>
+        </form>
+      )}
+    </Sheet>
+  )
+}
+
 export default function Settings({ me }: { me: Me }) {
   const go = useNavigate()
   const cache = useCache()
@@ -61,6 +101,7 @@ export default function Settings({ me }: { me: Me }) {
   const confirmed = params.get('google') === 'da-xac-nhan'
   const failure = GOOGLE_ERRORS[params.get('loi') ?? ''] ?? ''
   const [deleting, setDeleting] = useState(confirmed || failure !== '')
+  const [changing, setChanging] = useState(false)
   const changed = name.trim() !== profile.display_name || greeting.trim() !== profile.greeting || color !== profile.avatar_color
 
   const update = async (body: ProfileUpdate) => {
@@ -109,10 +150,12 @@ export default function Settings({ me }: { me: Me }) {
         <Panel gap={6}>
           <p className="pb-2 text-[15px]">{me.login === 'google' ? 'Bạn đăng nhập bằng Google.' : <>Bạn đăng nhập bằng username <strong className="wrap-anywhere">{me.username}</strong>.</>}</p>
           <button type="button" className="btn btn-surface" onClick={logout}>Đăng xuất</button>
+          {me.login === 'username' && <button type="button" className="btn-text" onClick={() => setChanging(true)}>Đổi mật khẩu</button>}
           <button type="button" className="btn-text" onClick={() => go('/rieng-tu')}>Quyền riêng tư</button>
           <button type="button" className="btn-text" onClick={() => setDeleting(true)}>Xóa tài khoản</button>
         </Panel>
       </section>
+      {changing && <ChangePassword username={me.username ?? ''} onClose={() => setChanging(false)} />}
       {deleting && <DeleteAccount me={me} confirmed={confirmed} failure={failure} onClose={() => { setDeleting(false); setParams({}, { replace: true }) }} />}
     </Shell>
   )

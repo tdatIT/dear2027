@@ -83,6 +83,7 @@ export async function mockFetch(request: Request): Promise<Response> {
     Object.assign(me.profile, { slug: body.username, url: `https://web.4tlab.com/dear2027/u/${body.username}` })
     return json(me)
   }
+  if (key === 'PUT /me/password') return body.current_password === 'saisaisai' ? fail(401, 'invalid_credentials', 'Mật khẩu chưa đúng.') : none()
   if (key === 'PATCH /me/profile') { Object.assign(me.profile, body); return json(me.profile) }
   if (key === 'DELETE /me/avatar') { delete me.profile.avatar_url; return json(me.profile) }
   if (key === 'GET /me/messages') {
