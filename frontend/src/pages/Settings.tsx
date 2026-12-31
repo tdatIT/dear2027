@@ -98,7 +98,7 @@ export default function Settings({ me }: { me: Me }) {
             <ColorPicker value={color} onChange={(c) => { setSaved(false); setColor(c) }} />
           </div>
           <Field id="set-name" label="Tên hiển thị" autoComplete="name" maxLength={24} value={name} onChange={(e) => { setSaved(false); setName(e.target.value) }} />
-          <label htmlFor="set-greet" className="label">Lời mở đầu</label>
+          <label htmlFor="set-greet" className="label">Giới thiệu</label>
           <textarea id="set-greet" maxLength={90} value={greeting} onChange={(e) => { setSaved(false); setGreeting(e.target.value) }} className="field h-[114px]!" />
           <button type="submit" className="btn" disabled={busy || !changed || !name.trim()}>{saved && !changed ? 'Đã lưu' : 'Lưu thay đổi'}</button>
         </Panel>

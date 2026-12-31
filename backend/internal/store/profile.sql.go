@@ -67,7 +67,8 @@ func (q *Queries) GetProfileBySlug(ctx context.Context, slug string) (Profile, e
 const updateProfile = `-- name: UpdateProfile :one
 UPDATE profiles SET
     display_name     = coalesce($1, display_name),
-    slug             = CASE WHEN onboarded THEN slug ELSE coalesce($2, slug) END,
+    slug             = CASE WHEN onboarded OR EXISTS (SELECT 1 FROM users u WHERE u.id = profiles.user_id AND u.username IS NOT NULL)
+                            THEN slug ELSE coalesce($2, slug) END,
     greeting         = coalesce($3, greeting),
     avatar_color     = coalesce($4, avatar_color),
     wishes_public    = coalesce($5, wishes_public),

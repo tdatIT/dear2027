@@ -56,7 +56,7 @@ func (s *Service) Update(w http.ResponseWriter, r *http.Request) error {
 	if in.Greeting != nil {
 		greeting := text.Line(*in.Greeting)
 		if text.Len(greeting) > 90 {
-			bad["greeting"] = "Lời mở đầu dài tối đa 90 ký tự."
+			bad["greeting"] = "Phần giới thiệu dài tối đa 90 ký tự."
 		}
 		arg.Greeting = &greeting
 	}

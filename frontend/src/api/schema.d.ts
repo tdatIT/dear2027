@@ -28,7 +28,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Is this username free (step 1 of the wizard) */
+        /**
+         * Is this username free (step 1 of the wizard)
+         * @description Meant to be called while the person types, after a short pause. Registering checks again.
+         */
         get: operations["checkUsername"];
         put?: never;
         post?: never;
@@ -49,7 +52,8 @@ export interface paths {
         put?: never;
         /**
          * Create a username account and sign in
-         * @description Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
+         * @description Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`. The username becomes the
+         *     `slug` of the public link.
          */
         post: operations["register"];
         delete?: never;
@@ -187,8 +191,8 @@ export interface paths {
         head?: never;
         /**
          * Change the profile and the two public switches
-         * @description Send only what changes. While `onboarded` is false, changing `display_name` also makes a new
-         *     `slug`. After that the link never changes. Send `onboarded: true` with the last wizard step.
+         * @description Send only what changes. For a Google account, changing `display_name` also makes a new `slug`
+         *     while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
          */
         patch: operations["updateProfile"];
         trace?: never;
@@ -450,7 +454,10 @@ export interface components {
             me: components["schemas"]["Me"];
         };
         Profile: {
-            /** @example minh-anh-7k2f */
+            /**
+             * @description The username, or a name with a random tail for a Google account and for older accounts
+             * @example minhanh
+             */
             slug: string;
             /**
              * @description Full link to share

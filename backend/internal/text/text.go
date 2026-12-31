@@ -10,7 +10,8 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-var username = regexp.MustCompile(`^[a-z0-9._]{3,49}$`)
+// A dot at either end is refused: the username ends the public link, and apps drop a final dot from links.
+var username = regexp.MustCompile(`^[a-z0-9_][a-z0-9._]{1,47}[a-z0-9_]$`)
 
 func ValidUsername(s string) bool { return username.MatchString(s) }
 

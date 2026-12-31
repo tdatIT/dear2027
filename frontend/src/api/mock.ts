@@ -14,7 +14,7 @@ const me: Me = {
   login: qs.has('google') ? 'google' : 'username',
   username: 'minhanh',
   profile: {
-    slug: 'minh-anh-7k2f', url: 'https://game.4tlab.com/dear2027/u/minh-anh-7k2f', display_name: 'Minh Anh',
+    slug: 'minhanh', url: 'https://game.4tlab.com/dear2027/u/minhanh', display_name: 'Minh Anh',
     greeting: 'Kể mình nghe một điều bạn mong mình làm được trong năm 2027 nhé!', avatar_color: 'gold',
     wishes_public: true, questions_public: false, onboarded: !qs.has('google'),
   },
@@ -46,6 +46,7 @@ export async function mockFetch(request: Request): Promise<Response> {
   }
   if (key === 'POST /auth/register') {
     signedIn = true
+    Object.assign(me.profile, { slug: body.username, url: `https://game.4tlab.com/dear2027/u/${body.username}` })
     if (body.display_name) { me.profile.display_name = body.display_name; me.profile.onboarded = false }
     return json({ me }, 201)
   }

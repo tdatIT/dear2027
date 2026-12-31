@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError, googleUrl } from '../api/client'
-import { useCache, useConfig, useMe } from '../api/hooks'
+import { useCache, useConfig, useMe, useUsernameCheck } from '../api/hooks'
 import type { AvatarColor } from '../api/types'
 import { Art } from '../components/Art'
 import { useCaptcha } from '../components/Captcha'
@@ -50,9 +50,11 @@ export default function Register() {
   const [pickedColor, setColor] = useState<AvatarColor | null>(null)
   const [wishes, setWishes] = useState(true)
   const [questions, setQuestions] = useState(false)
-  const [taken, setTaken] = useState<{ username: string; suggestion?: string } | null>(null)
+  const [taken, setTaken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  const check = useUsernameCheck(username, step === 'username' && usernameOk(username))
 
   const profile = me?.profile
   const name = typedName ?? (resumed ? (profile?.display_name ?? '') : '')
@@ -84,9 +86,7 @@ export default function Register() {
   const to = (s: Step) => { setError(''); setStep(s) }
 
   const checkUsername = () => attempt(async () => {
-    const r = await api.checkUsername(username)
-    if (r.available) to('name')
-    else setTaken({ username, suggestion: r.suggestion })
+    if ((await check.ask()).available) to('name')
   })
   const saveName = () => resumed
     ? attempt(async () => { cache.setProfile(await api.updateProfile({ display_name: name.trim() })); to('greeting') })
@@ -98,7 +98,8 @@ export default function Register() {
       to('greeting')
     } catch (e) {
       if (e instanceof ApiError && e.code === 'username_taken') {
-        setTaken({ username })
+        check.forget()
+        setTaken(username)
         to('username')
         return
       }
@@ -125,24 +126,27 @@ export default function Register() {
     public: () => to('greeting'),
     share: undefined,
   }[step]
-  const isTaken = taken?.username === username
+  const isTaken = username !== '' && (taken === username || check.result?.available === false)
+  const suggestion = check.result?.suggestion
   const canGoogle = config?.google_enabled ?? false
 
   return (
     <Shell theme={afterAccount ? 'day' : 'night'} level={Math.min(index < 0 ? 2 : index + 1, 2) as 1 | 2} back={back} progress={index < 0 ? undefined : { at, of: resumed ? 4 : 5 }}>
       {step === 'username' && (
         <section className="screen">
-          <Heading title="Chọn username của bạn">Bạn dùng username để đăng nhập. Người có link của bạn không thấy username.</Heading>
+          <Heading title="Chọn username của bạn">Bạn dùng username để đăng nhập, và link của bạn cũng mang tên này.</Heading>
           <Art kind="horse" />
           <Panel gap={14} onSubmit={() => usernameOk(username) && !isTaken && !busy && checkUsername()}>
             {canGoogle && (inAppBrowser() ? <Notice>{IN_APP_NOTE}</Notice> : <GoogleButton onClick={() => location.assign(googleUrl())} />)}
             {canGoogle && <Divider />}
             <UsernameField id="user" value={username} onText={setUsername} />
-            {username !== '' && !usernameOk(username) && <Alert>Username dài 3 đến 49 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới.</Alert>}
+            {username !== '' && !usernameOk(username) && <Alert>Username dài 3 đến 49 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới, không bắt đầu hay kết thúc bằng dấu chấm.</Alert>}
+            {check.checking && !isTaken && <p role="status" className="text-[15px]">Đang kiểm tra...</p>}
+            {check.result?.available && !isTaken && <p role="status" className="text-[15px] wrap-anywhere">Username này dùng được. Link của bạn: <strong>{location.host}{import.meta.env.BASE_URL}u/{username}</strong></p>}
             {isTaken && (
               <Alert>
                 Username này đã có người dùng.{' '}
-                {taken.suggestion && <>Bạn thử <button type="button" className="font-extrabold underline underline-offset-3" onClick={() => setUsername(taken.suggestion!)}>{taken.suggestion}</button> nhé.</>}
+                {suggestion && <>Bạn thử <button type="button" className="font-extrabold underline underline-offset-3" onClick={() => setUsername(suggestion)}>{suggestion}</button> nhé.</>}
               </Alert>
             )}
             <Alert>{error}</Alert>
@@ -171,14 +175,14 @@ export default function Register() {
       )}
       {step === 'greeting' && (
         <section className="screen">
-          <Heading title={<>Chào 2027, {name.trim()}!</>}>Viết một lời mở đầu để bạn bè biết nên gửi gì.</Heading>
+          <Heading title={<>Chào 2027, {name.trim()}!</>}>Viết vài dòng giới thiệu để bạn bè biết nên gửi gì.</Heading>
           <Art kind="goat" />
           <Panel onSubmit={() => !busy && saveGreeting()}>
             <div className="flex items-center gap-4">
               <Avatar name={name} color={color} />
               <ColorPicker value={color} onChange={setColor} />
             </div>
-            <label htmlFor="greet" className="label">Lời mở đầu</label>
+            <label htmlFor="greet" className="label">Giới thiệu</label>
             <textarea id="greet" maxLength={90} value={greeting} onChange={(e) => setGreeting(e.target.value)} className="field h-[114px]!" />
             <Alert>{error}</Alert>
             <button type="submit" className="btn" disabled={busy}>Tiếp tục<Arrow /></button>

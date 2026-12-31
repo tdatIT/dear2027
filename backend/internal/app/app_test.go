@@ -102,7 +102,7 @@ func (w *world) exec(sql string, args ...any) {
 func TestRegisterAndSignIn(t *testing.T) {
 	w := newWorld(t)
 	p, slug := w.owner("minhanh")
-	if !strings.HasPrefix(slug, "minh-anh-") || len(slug) != len("minh-anh-7k2f") {
+	if slug != "minhanh" {
 		t.Fatal(slug)
 	}
 	var me meView
@@ -121,7 +121,21 @@ func TestRegisterAndSignIn(t *testing.T) {
 	if free.Available || free.Suggestion != "minhanh2027" {
 		t.Fatalf("%+v", free)
 	}
-	q.do("GET", "/auth/username-availability?username=Minh", nil).want(422, "validation_failed")
+	q.do("GET", "/auth/username-availability?username=minhanh2027", nil).want(200).into(&free)
+	if !free.Available {
+		t.Fatalf("%+v", free)
+	}
+	for _, name := range []string{"Minh", "minh.", ".minh", "..."} {
+		q.do("GET", "/auth/username-availability?username="+name, nil).want(422, "validation_failed")
+	}
+	// A dot or an underscore in the username still makes a link that opens.
+	dotted, link := w.owner("minh.anh_27")
+	w.person().do("GET", "/profiles/"+link, nil).want(200)
+	// The name step of the wizard does not touch a link made from a username.
+	dotted.do("PATCH", "/me/profile", object{"display_name": "Tên Khác"}).want(200).into(&me.Profile)
+	if link != "minh.anh_27" || me.Profile.Slug != link {
+		t.Fatal(link, me.Profile.Slug)
+	}
 	bad := registration("minhanh3")
 	bad["captcha_token"] = "bad"
 	q.do("POST", "/auth/register", bad).want(403, "captcha_failed")
@@ -200,9 +214,12 @@ func TestProfile(t *testing.T) {
 	if got.Greeting != "" || !got.WishesPublic {
 		t.Fatalf("%+v", got)
 	}
-	seen := w.person().do("GET", "/profiles/"+slug, nil).want(200)
-	if strings.Contains(string(seen.body), "minhanh") {
-		t.Fatal("the public profile shows the username")
+	// Links from before usernames became links keep working.
+	w.exec("UPDATE profiles SET slug = 'minh-anh-7k2f' WHERE slug = $1", slug)
+	w.person().do("GET", "/profiles/minh-anh-7k2f", nil).want(200)
+	p.do("PATCH", "/me/profile", object{"display_name": "Tên Khác"}).want(200).into(&got)
+	if got.Slug != "minh-anh-7k2f" {
+		t.Fatal(got.Slug)
 	}
 	w.person().do("GET", "/profiles/khong-co", nil).want(404, "not_found")
 }

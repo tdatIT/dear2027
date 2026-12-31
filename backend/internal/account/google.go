@@ -201,7 +201,7 @@ func (s *Service) enterGoogle(w http.ResponseWriter, r *http.Request, sub, name 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		page = "/dang-ky?google=moi"
-		u.ID, err = s.create(ctx, name, func(q *store.Queries) (string, error) { return q.CreateGoogleUser(ctx, sub) })
+		u.ID, err = s.create(ctx, name, "", func(q *store.Queries) (string, error) { return q.CreateGoogleUser(ctx, sub) })
 		if violated(err) != "" { // a second tab was faster
 			u, err = s.Queries.GetUserByGoogle(ctx, sub)
 		}

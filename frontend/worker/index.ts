@@ -62,7 +62,7 @@ export function injectPreview(html: string, profile: Pick<PublicProfile, 'displa
 async function profilePage(request: Request, env: Env, url: URL): Promise<Response> {
   const slug = url.pathname.slice(`${BASE}/u/`.length).split('/')[0]
   const page = env.ASSETS.fetch(new Request(new URL(`${BASE}/`, url), { headers: request.headers }))
-  if (request.method !== 'GET' || !/^[a-z0-9-]{1,64}$/.test(slug)) return page
+  if (request.method !== 'GET' || !/^[a-z0-9._-]{1,64}$/.test(slug)) return page
 
   const profile = await fetch(new URL(`${API}v1/profiles/${slug}`, env.API_ORIGIN), {
     headers: backendHeaders(request, env),

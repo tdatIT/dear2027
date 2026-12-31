@@ -10,7 +10,8 @@ SELECT * FROM profiles WHERE slug = $1;
 -- name: UpdateProfile :one
 UPDATE profiles SET
     display_name     = coalesce(sqlc.narg(display_name), display_name),
-    slug             = CASE WHEN onboarded THEN slug ELSE coalesce(sqlc.narg(new_slug), slug) END,
+    slug             = CASE WHEN onboarded OR EXISTS (SELECT 1 FROM users u WHERE u.id = profiles.user_id AND u.username IS NOT NULL)
+                            THEN slug ELSE coalesce(sqlc.narg(new_slug), slug) END,
     greeting         = coalesce(sqlc.narg(greeting), greeting),
     avatar_color     = coalesce(sqlc.narg(avatar_color), avatar_color),
     wishes_public    = coalesce(sqlc.narg(wishes_public), wishes_public),

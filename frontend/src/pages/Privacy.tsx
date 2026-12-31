@@ -15,6 +15,7 @@ const PARTS: [string, string[]][] = [
     'File giọng đọc bị xóa khi xóa tin, hoặc khi không ai nghe lại trong 30 ngày.',
   ]],
   ['Tài khoản', [
+    'Khi bạn tạo tài khoản bằng username, link của bạn dùng chính username đó, nên ai có link đều thấy.',
     'Với username, hệ thống lưu username, tên hiển thị và mật khẩu đã băm. Với Google, hệ thống chỉ nhận tên và mã tài khoản, không đọc Gmail hay Drive.',
     'Bạn xóa tài khoản lúc nào cũng được trong Cài đặt. Hộp thư và mọi tin trong đó sẽ bị xóa theo.',
     'Bản sao lưu được mã hóa giữ tối đa 7 ngày, nên dữ liệu đã xóa còn nằm trong đó tối đa chừng ấy.',

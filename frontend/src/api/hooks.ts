@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { api, ApiError } from './client'
 import type { InboxMessage, InboxPage, Me, MessageKind, Profile } from './types'
 
@@ -15,6 +16,30 @@ export const useMe = () =>
   })
 
 export const useConfig = () => useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
+
+const usernameCheck = (username: string) => ({
+  queryKey: ['username', username],
+  queryFn: () => api.checkUsername(username),
+  staleTime: 30_000,
+  retry: false,
+})
+
+/** Kiểm tra username khi người dùng ngừng gõ một chút. `ask` trả lời ngay, dùng lại kết quả vừa có. */
+export function useUsernameCheck(username: string, enabled: boolean) {
+  const qc = useQueryClient()
+  const [settled, setSettled] = useState(username)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(username), 400)
+    return () => clearTimeout(timer)
+  }, [username])
+  const { data, isFetching } = useQuery({ ...usernameCheck(settled), enabled: enabled && settled === username })
+  return {
+    result: enabled && settled === username ? data : undefined,
+    checking: enabled && (settled !== username || isFetching),
+    ask: () => qc.fetchQuery(usernameCheck(username)),
+    forget: () => qc.removeQueries({ queryKey: ['username'] }),
+  }
+}
 
 export const useInbox = (kind: MessageKind) =>
   useInfiniteQuery({

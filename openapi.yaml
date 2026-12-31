@@ -49,6 +49,7 @@ paths:
       tags: [auth]
       operationId: checkUsername
       summary: Is this username free (step 1 of the wizard)
+      description: Meant to be called while the person types, after a short pause. Registering checks again.
       parameters:
         - name: username
           in: query
@@ -68,7 +69,9 @@ paths:
       tags: [auth]
       operationId: register
       summary: Create a username account and sign in
-      description: Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`.
+      description: |
+        Called at step 3 of the wizard. Steps 4 and 5 are `PATCH /me/profile`. The username becomes the
+        `slug` of the public link.
       requestBody:
         required: true
         content:
@@ -207,8 +210,8 @@ paths:
       operationId: updateProfile
       summary: Change the profile and the two public switches
       description: |
-        Send only what changes. While `onboarded` is false, changing `display_name` also makes a new
-        `slug`. After that the link never changes. Send `onboarded: true` with the last wizard step.
+        Send only what changes. For a Google account, changing `display_name` also makes a new `slug`
+        while `onboarded` is false. Otherwise the link never changes. Send `onboarded: true` with the last wizard step.
       requestBody:
         required: true
         content:
@@ -459,7 +462,7 @@ components:
       name: slug
       in: path
       required: true
-      schema: { type: string, maxLength: 64, example: minh-anh-7k2f }
+      schema: { type: string, maxLength: 64, example: minhanh }
     Cursor:
       name: cursor
       in: query
@@ -564,7 +567,7 @@ components:
       type: string
       minLength: 3
       maxLength: 49
-      pattern: '^[a-z0-9._]{3,49}$'
+      pattern: '^[a-z0-9_][a-z0-9._]{1,47}[a-z0-9_]$'
       example: minhanh
     Password:
       type: string
@@ -631,7 +634,10 @@ components:
       type: object
       required: [slug, url, display_name, greeting, avatar_color, wishes_public, questions_public, onboarded]
       properties:
-        slug: { type: string, example: minh-anh-7k2f }
+        slug:
+          type: string
+          description: The username, or a name with a random tail for a Google account and for older accounts
+          example: minhanh
         url:
           type: string
           description: Full link to share

@@ -320,7 +320,9 @@ type Profile struct {
 	Onboarded       bool `json:"onboarded"`
 	QuestionsPublic bool `json:"questions_public"`
 
-	// Slug Example: minh-anh-7k2f
+	// Slug The username, or a name with a random tail for a Google account and for older accounts
+	//
+	// Example: minhanh
 	Slug string `json:"slug"`
 
 	// Url Full link to share
@@ -426,7 +428,7 @@ type Limit = int
 // MessageId defines model for MessageId.
 type MessageId = string
 
-// Slug Example: minh-anh-7k2f
+// Slug Example: minhanh
 type Slug = string
 
 // Conflict defines model for Conflict.

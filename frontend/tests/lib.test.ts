@@ -33,6 +33,7 @@ describe('kiểm tra dữ liệu nhập', () => {
   it('username, mật khẩu', () => {
     expect(usernameOk('minh.anh_27')).toBe(true)
     expect(usernameOk('mi')).toBe(false)
+    expect(usernameOk('minh.')).toBe(false)
     expect(usernameOk('Minh')).toBe(false)
     expect(passwordOk('1234567')).toBe(false)
     expect(passwordOk('12345678')).toBe(true)

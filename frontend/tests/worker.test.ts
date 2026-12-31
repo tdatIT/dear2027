@@ -45,10 +45,12 @@ describe('trang', () => {
     expect([r.status, r.headers.get('Location')]).toEqual([301, 'https://game.example/dear2027/?a=1'])
   })
   it('chèn tên vào thẻ xem trước', async () => {
-    backend(Response.json({ display_name: 'Minh Anh' }))
-    const r = await get('/dear2027/u/minh-anh-7k2f')
-    expect(await r.text()).toContain('<title>Gửi gì đó cho Minh Anh nhé?</title>')
-    expect(r.headers.get('ETag')).toBeNull()
+    for (const slug of ['minh.anh_27', 'minh-anh-7k2f']) {
+      backend(Response.json({ display_name: 'Minh Anh' }))
+      const r = await get(`/dear2027/u/${slug}`)
+      expect(await r.text()).toContain('<title>Gửi gì đó cho Minh Anh nhé?</title>')
+      expect(r.headers.get('ETag')).toBeNull()
+    }
   })
   it('backend lỗi thì vẫn trả trang', async () => {
     backend(new Error('down'))

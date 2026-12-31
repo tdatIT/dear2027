@@ -38,7 +38,8 @@ type Service struct {
 	Google    *Google // nil when not configured
 }
 
-// NewSlug makes a link such as minh-anh-7k2f.
+// NewSlug makes a link such as minh-anh-7k2f for an account without a username.
+// It always has a dash and a username never does, so the two kinds of link cannot collide.
 func NewSlug(name string) string {
 	return strings.TrimRight(text.Truncate(text.Slug(name), 24), "-") + "-" + strings.ToLower(security.RandomText(4))
 }
@@ -68,18 +69,23 @@ func (s *Service) me(ctx context.Context, userID string) (api.Me, error) {
 	return me, nil
 }
 
-// create adds a user and its profile together, trying another link when the random tail is taken.
-func (s *Service) create(ctx context.Context, name string, insert func(*store.Queries) (string, error)) (string, error) {
+// create adds a user and its profile together. Without a slug it makes one from the name, trying another
+// when the random tail is taken.
+func (s *Service) create(ctx context.Context, name, slug string, insert func(*store.Queries) (string, error)) (string, error) {
 	for try := 0; ; try++ {
 		var id string
+		link := slug
+		if link == "" {
+			link = NewSlug(name)
+		}
 		err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) (err error) {
 			q := s.Queries.WithTx(tx)
 			if id, err = insert(q); err != nil {
 				return err
 			}
-			return q.CreateProfile(ctx, store.CreateProfileParams{UserID: id, Slug: NewSlug(name), DisplayName: name})
+			return q.CreateProfile(ctx, store.CreateProfileParams{UserID: id, Slug: link, DisplayName: name})
 		})
-		if violated(err) == SlugConstraint && try < 5 {
+		if violated(err) == SlugConstraint && slug == "" && try < 5 {
 			continue
 		}
 		return id, err
@@ -100,7 +106,7 @@ func checkPassword(password string, bad map[string]string, field string) {
 	}
 }
 
-const usernameRule = "Username dài 3 đến 49 ký tự, chỉ gồm chữ thường không dấu, số, dấu chấm và gạch dưới."
+const usernameRule = "Username dài 3 đến 49 ký tự, chỉ gồm chữ thường không dấu, số, dấu chấm và gạch dưới, không bắt đầu hay kết thúc bằng dấu chấm."
 
 // Availability answers GET /auth/username-availability.
 func (s *Service) Availability(w http.ResponseWriter, r *http.Request) error {
@@ -109,7 +115,7 @@ func (s *Service) Availability(w http.ResponseWriter, r *http.Request) error {
 	if !text.ValidUsername(name) {
 		return httpx.Invalid(map[string]string{"username": usernameRule})
 	}
-	if err := s.Limiter.Hit(ctx, s.byNet(ctx, "username", 60, 10*time.Minute)); err != nil {
+	if err := s.Limiter.Hit(ctx, s.byNet(ctx, "username", 300, 10*time.Minute)); err != nil {
 		return err
 	}
 	taken, err := s.Queries.UsernameExists(ctx, name)
@@ -172,7 +178,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	id, err := s.create(ctx, name, func(q *store.Queries) (string, error) {
+	id, err := s.create(ctx, name, in.Username, func(q *store.Queries) (string, error) {
 		return q.CreateUsernameUser(ctx, store.CreateUsernameUserParams{Username: in.Username, PasswordHash: hash, RecoveryHash: unusedRecoveryHash()})
 	})
 	if violated(err) != "" {
